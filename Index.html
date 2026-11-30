@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="screen-orientation" content="landscape" />
+  <title>AZTEC QUEST: The Sombrero Hero</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0a0f0a;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 177.78vh;
+      max-height: 56.25vw;
+      background: #142214;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Aviso de tela em pé */
+    #rotate-warning {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #1b331b 0%, #091109 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .phone-icon {
+      width: 64px;
+      height: 110px;
+      border: 4px solid #ffd54f;
+      border-radius: 14px;
+      position: relative;
+      margin-bottom: 24px;
+      animation: rotatePhone 2s ease-in-out infinite;
+      box-shadow: 0 0 20px rgba(255, 213, 79, 0.4);
+    }
+
+    .phone-icon::after {
+      content: '';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffd54f;
+    }
+
+    @keyframes rotatePhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 80% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @media screen and (orientation: portrait) {
+      #rotate-warning {
+        display: flex;
+      }
+    }
+
+    /* Botões superiores */
+    .top-controls {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .hud-btn {
+      background: rgba(15, 25, 15, 0.85);
+      border: 2px solid #d4af37;
+      color: #ffd54f;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Telas de Menu / Game Over / Vitória */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 20, 10, 0.72) 0%, rgba(5, 12, 5, 0.9) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 30;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .game-title {
+      font-size: clamp(28px, 5vw, 54px);
+      font-weight: 900;
+      color: #ffd54f;
+      text-shadow: 0 4px 0 #7a4900, 0 0 25px rgba(255, 193, 7, 0.6);
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .game-subtitle {
+      font-size: clamp(16px, 2.5vw, 24px);
+      font-weight: 700;
+      color: #e8f5e9;
+      text-shadow: 0 2px 6px #000;
+      margin-bottom: 18px;
+    }
+
+    .controls-info {
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: clamp(12px, 1.5vw, 15px);
+      color: #dcedc8;
+      margin-bottom: 22px;
+      line-height: 1.6;
+      max-width: 620px;
+    }
+
+    .play-btn {
+      background: linear-gradient(180deg, #ffca28 0%, #f57f17 100%);
+      border: 3px solid #fff8e1;
+      color: #1b1100;
+      font-size: clamp(18px, 2.6vw, 24px);
+      font-weight: 900;
+      padding: 12px 38px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #8d4000, 0 12px 25px rgba(0, 0, 0, 0.7);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .play-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #8d4000;
+    }
+
+    /* Controles Touch Estilo Console Portátil */
+    #touch-controls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .touch-pad-left {
+      position: absolute;
+      bottom: 18px;
+      left: 20px;
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-pad-right {
+      position: absolute;
+      bottom: 18px;
+      right: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(15, 25, 15, 0.65);
+      border: 2.5px solid rgba(255, 213, 79, 0.75);
+      color: #ffd54f;
+      font-size: 22px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(2px);
+    }
+
+    .ctrl-btn:active, .ctrl-btn.active {
+      background: rgba(255, 213, 79, 0.35);
+      transform: scale(0.92);
+    }
+
+    .ctrl-btn.action-main {
+      width: 68px;
+      height: 68px;
+      background: rgba(183, 28, 28, 0.65);
+      border-color: #ffab40;
+      color: #fff;
+      font-size: 26px;
+    }
+
+    .ctrl-btn.action-jump {
+      width: 64px;
+      height: 64px;
+      background: rgba(27, 94, 32, 0.7);
+      border-color: #a5d6a7;
+      color: #fff;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      #touch-controls {
+        opacity: 0.35;
+      }
+      #touch-controls:hover {
+        opacity: 0.9;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Aviso caso o celular esteja em pé -->
+  <div id="rotate-warning">
+    <div class="phone-icon"></div>
+    <h2 style="color:#ffd54f; margin-bottom:8px;">GIRE O CELULAR</h2>
+    <p style="color:#c8e6c9; max-width:280px;">Coloque o aparelho na horizontal (tela deitada) para jogar <strong>AZTEC QUEST</strong>.</p>
+  </div>
+
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <!-- Botões Rápidos no Topo -->
+    <div class="top-controls">
+      <button class="hud-btn" id="btnSound">🔊 Som: ON</button>
+      <button class="hud-btn" id="btnFullscreen">⛶ Tela Cheia</button>
+    </div>
+
+    <!-- Tela Inicial -->
+    <div id="startScreen" class="overlay-screen">
+      <div class="game-title">AZTEC QUEST</div>
+      <div class="game-subtitle">The Sombrero Hero</div>
+      <div class="controls-info">
+        <strong>PC:</strong> Setas / A-D para mover • Espaço / W para Pulo Duplo • Z / J para Raio Solar • X / K para Explosão Asteca<br>
+        <strong>Celular:</strong> Use os botões na tela em modo paisagem (deitado) • Colete Mapas Antigos, Pimentas e derrote o Guardião Asteca!
+      </div>
+      <button class="play-btn" id="startBtn">JOGAR AGORA</button>
+    </div>
+
+    <!-- Tela de Game Over / Vitória -->
+    <div id="endScreen" class="overlay-screen hidden">
+      <div class="game-title" id="endTitle">FIM DE JOGO</div>
+      <div class="game-subtitle" id="endStats">XP Total: 0 • Nível: 15</div>
+      <button class="play-btn" id="restartBtn">JOGAR NOVAMENTE</button>
+    </div>
+
+    <!-- Controles Touch -->
+    <div id="touch-controls">
+      <div class="touch-pad-left">
+        <button class="ctrl-btn" id="btnLeft">◀</button>
+        <button class="ctrl-btn" id="btnRight">▶</button>
+      </div>
+      <div class="touch-pad-right">
+        <button class="ctrl-btn" id="btnUltimate" title="Explosão Solar">⚡</button>
+        <button class="ctrl-btn action-main" id="btnShoot" title="Raio Solar">☀️</button>
+        <button class="ctrl-btn action-jump" id="btnJump" title="Pular">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // Sistema de Áudio Sintetizado (Web Audio API - sem arquivos externos)
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'jump') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(560, now + 0.16);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'shoot') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (type === 'ultimate') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(990, now + 0.07);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.2);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+    }
+
+    // Tela Cheia & Orientação Landscape
+    function requestLandscapeFullscreen() {
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    }
+
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        requestLandscapeFullscreen();
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 Som: ON' : '🔇 Som: OFF';
+    });
+
+    // Estado do Jogo
+    const LEVEL_WIDTH = 4400;
+    const GRAVITY = 0.68;
+    let gameState = 'menu'; // menu, playing, gameover, victory
+    let cameraX = 0;
+    let screenShake = 0;
+    let frameCount = 0;
+
+    // Controles
+    const keys = { left: false, right: false };
+
+    // Herói
+    const player = {
+      x: 140,
+      y: 420,
+      w: 58,
+      h: 96,
+      vx: 0,
+      vy: 0,
+      speed: 6.2,
+      jumpForce: -14.8,
+      jumpsLeft: 2,
+      grounded: false,
+      facing: 1,
+      hp: 100,
+      maxHp: 100,
+      energy: 100,
+      maxEnergy: 100,
+      xp: 0,
+      level: 15,
+      invuln: 0,
+      shootCooldown: 0,
+      pepperTimer: 0,
+      walkCycle: 0,
+      calendarAngle: 0
+    };
+
+    let platforms = [];
+    let collectibles = [];
+    let enemies = [];
+    let projectiles = [];
+    let enemyProjectiles = [];
+    let particles = [];
+    let floatingTexts = [];
+    let boss = null;
+
+    function buildLevel() {
+      cameraX = 0;
+      player.x = 140;
+      player.y = 420;
+      player.vx = 0;
+      player.vy = 0;
+      player.hp = 100;
+      player.energy = 100;
+      player.xp = 0;
+      player.level = 15;
+      player.invuln = 0;
+      player.pepperTimer = 0;
+
+      projectiles = [];
+      enemyProjectiles = [];
+      particles = [];
+      floatingTexts = [];
+
+      // Plataformas de pedra asteca
+      platforms = [
+        { x: 0, y: 600, w: 950, h: 120 },
+        { x: 1030, y: 600, w: 720, h: 120 },
+        { x: 1840, y: 600, w: 850, h: 120 },
+        { x: 2780, y: 600, w: 620, h: 120 },
+        { x: 3460, y: 600, w: 940, h: 120 },
+
+        // Plataformas elevadas
+        { x: 340, y: 460, w: 190, h: 28 },
+        { x: 640, y: 360, w: 210, h: 28 },
+        { x: 1120, y: 450, w: 200, h: 28 },
+        { x: 1420, y: 340, w: 220, h: 28 },
+        { x: 1960, y: 450, w: 210, h: 28 },
+        { x: 2280, y: 340, w: 220, h: 28 },
+        { x: 2860, y: 440, w: 200, h: 28 },
+        { x: 3160, y: 340, w: 210, h: 28 },
+        { x: 3620, y: 440, w: 180, h: 28 },
+        { x: 4040, y: 440, w: 180, h: 28 }
+      ];
+
+      // Colecionáveis (moedas solares, mapas antigos, pimentas turbo)
+      collectibles = [
+        { x: 420, y: 410, type: 'sun', collected: false },
+        { x: 720, y: 305, type: 'map', collected: false },
+        { x: 1200, y: 400, type: 'sun', collected: false },
+        { x: 1510, y: 285, type: 'pepper', collected: false },
+        { x: 2040, y: 400, type: 'sun', collected: false },
+        { x: 2370, y: 285, type: 'map', collected: false },
+        { x: 2940, y: 390, type: 'sun', collected: false },
+        { x: 3250, y: 285, type: 'pepper', collected: false },
+        { x: 3700, y: 390, type: 'sun', collected: false },
+        { x: 4120, y: 390, type: 'sun', collected: false }
+      ];
+
+      // Inimigos (Serpentes de Pedra e Guerreiros Esqueleto)
+      enemies = [
+        { x: 560, y: 530, w: 54, h: 70, type: 'serpent', hp: 40, maxHp: 40, dir: -1, timer: 40 },
+        { x: 1180, y: 530, w: 50, h: 70, type: 'skeleton', hp: 50, maxHp: 50, vx: 2.2, minX: 1050, maxX: 1680 },
+        { x: 1500, y: 270, w: 54, h: 70, type: 'serpent', hp: 40, maxHp: 40, dir: -1, timer: 60 },
+        { x: 2050, y: 530, w: 50, h: 70, type: 'skeleton', hp: 55, maxHp: 55, vx: 2.6, minX: 1870, maxX: 2580 },
+        { x: 2420, y: 530, w: 54, h: 70, type: 'serpent', hp: 45, maxHp: 45, dir: -1, timer: 20 },
+        { x: 2950, y: 530, w: 50, h: 70, type: 'skeleton', hp: 60, maxHp: 60, vx: 2.8, minX: 2800, maxX: 3340 }
+      ];
+
+      // Chefe Final: Guardião do Templo Asteca
+      boss = {
+        x: 4160,
+        y: 440,
+        w: 110,
+        h: 160,
+        hp: 300,
+        maxHp: 300,
+        vy: 0,
+        dir: -1,
+        attackTimer: 90,
+        active: false,
+        defeated: false
+      };
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 55 });
+    }
+
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 4.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 25 + Math.random() * 20
+        });
+      }
+    }
+
+    function jump() {
+      if (gameState !== 'playing') return;
+      if (player.jumpsLeft > 0) {
+        player.vy = player.jumpForce;
+        player.grounded = false;
+        player.jumpsLeft--;
+        playSound('jump');
+        spawnParticles(player.x + player.w / 2, player.y + player.h, '#ffd54f', 10);
+      }
+    }
+
+    function shootSolarBeam() {
+      if (gameState !== 'playing' || player.shootCooldown > 0) return;
+      player.shootCooldown = player.pepperTimer > 0 ? 10 : 18;
+      playSound('shoot');
+      const startX = player.facing === 1 ? player.x + player.w + 8 : player.x - 18;
+      const startY = player.y + 48;
+      projectiles.push({
+        x: startX,
+        y: startY,
+        vx: player.facing * 13,
+        r: 12,
+        damage: 25,
+        ultimate: false
+      });
+      spawnParticles(startX, startY, '#ffca28', 8);
+    }
+
+    function shootSolarUltimate() {
+      if (gameState !== 'playing') return;
+      if (player.energy < 40) {
+        addFloatingText(player.x, player.y - 15, 'Energia Insuficiente!', '#ff5252');
+        return;
+      }
+      player.energy -= 40;
+      screenShake = 12;
+      playSound('ultimate');
+      const startX = player.x + player.w / 2;
+      const startY = player.y + 46;
+      projectiles.push({
+        x: startX,
+        y: startY,
+        vx: player.facing * 15,
+        r: 30,
+        damage: 85,
+        ultimate: true
+      });
+      spawnParticles(startX, startY, '#ff6f00', 26);
+    }
+
+    function damagePlayer(amount) {
+      if (player.invuln > 0 || gameState !== 'playing') return;
+      player.hp = Math.max(0, player.hp - amount);
+      player.invuln = 60;
+      screenShake = 10;
+      playSound('hit');
+      addFloatingText(player.x, player.y - 10, `-${amount} HP`, '#ff5252');
+      spawnParticles(player.x + player.w / 2, player.y + 45, '#ef5350', 16);
+
+      if (player.hp <= 0) {
+        gameState = 'gameover';
+        showEndScreen(false);
+      }
+    }
+
+    function gainXP(amount) {
+      player.xp += amount;
+      const newLevel = 15 + Math.floor(player.xp / 250);
+      if (newLevel > player.level) {
+        player.level = newLevel;
+        player.hp = player.maxHp;
+        player.energy = player.maxEnergy;
+        addFloatingText(player.x, player.y - 35, `LEVEL UP! Nível ${player.level}`, '#69f0ae');
+      }
+    }
+
+    function showEndScreen(victory) {
+      const endScreen = document.getElementById('endScreen');
+      const endTitle = document.getElementById('endTitle');
+      const endStats = document.getElementById('endStats');
+      endScreen.classList.remove('hidden');
+      if (victory) {
+        endTitle.textContent = 'TEMPLO ASTECA CONQUISTADO!';
+        endTitle.style.color = '#69f0ae';
+      } else {
+        endTitle.textContent = 'O HERÓI CAIU NAS RUÍNAS';
+        endTitle.style.color = '#ff5252';
+      }
+      endStats.textContent = `XP Total: ${player.xp} • Nível Alcançado: ${player.level}`;
+    }
+
+    // Atualização da Física e Lógica
+    function update() {
+      frameCount++;
+      player.calendarAngle += 0.08;
+
+      if (gameState !== 'playing') return;
+
+      if (screenShake > 0) screenShake--;
+      if (player.invuln > 0) player.invuln--;
+      if (player.shootCooldown > 0) player.shootCooldown--;
+      if (player.pepperTimer > 0) player.pepperTimer--;
+
+      // Regeneração suave de energia solar
+      player.energy = Math.min(player.maxEnergy, player.energy + 0.14);
+
+      const currentSpeed = player.pepperTimer > 0 ? player.speed * 1.45 : player.speed;
+
+      if (keys.left) {
+        player.vx = -currentSpeed;
+        player.facing = -1;
+        player.walkCycle += 0.25;
+      } else if (keys.right) {
+        player.vx = currentSpeed;
+        player.facing = 1;
+        player.walkCycle += 0.25;
+      } else {
+        player.vx *= 0.78;
+        if (Math.abs(player.vx) < 0.2) player.vx = 0;
+     
