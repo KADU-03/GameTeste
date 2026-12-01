@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Forklift Pro 3D: Simulador de Empilhadeira</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1117;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #f0f6fc;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    /* HUD Superior - Ordem de Serviço e Telemetria */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Card de Pedido (Pick-by-Order) */
+    .order-card {
+      background: rgba(15, 22, 32, 0.88);
+      backdrop-filter: blur(8px);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 12px 16px;
+      min-width: 280px;
+      max-width: 390px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+
+    .order-badge {
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .order-timer {
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .order-cargo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .cargo-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid #fff;
+      flex-shrink: 0;
+    }
+
+    .cargo-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .cargo-sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .order-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+    }
+
+    .step-item.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-left: 3px solid #f59e0b;
+      color: #fef08a;
+      font-weight: 700;
+    }
+
+    .step-item.done {
+      background: rgba(34, 197, 94, 0.18);
+      border-left: 3px solid #22c55e;
+      color: #86efac;
+      text-decoration: line-through;
+    }
+
+    /* Painel Direito: Dinheiro, Nível, Controles Rápidos */
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 10px;
+      background: rgba(15, 22, 32, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-box {
+      text-align: right;
+      padding-left: 10px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-box:first-child {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.6px;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .stat-val.gold {
+      color: #fbbf24;
+    }
+
+    .stat-val.blue {
+      color: #38bdf8;
+    }
+
+    .quick-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1.5px solid #64748b;
+      color: #f8fafc;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .hud-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: #f59e0b;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Indicador de Altura dos Garfos e Status */
+    .telemetry-pill {
+      background: rgba(15, 22, 32, 0.85);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      display: flex;
+      gap: 14px;
+      color: #e2e8f0;
+    }
+
+    .telemetry-pill span strong {
+      color: #fbbf24;
+    }
+
+    /* Notificação Central Flutuante */
+    #toast-msg {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #22c55e;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 25;
+    }
+
+    #toast-msg.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Controles Touch (Celular / Tablet) */
+    #touch-ui {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      width: 100%;
+      pointer-events: none;
+      margin-top: auto;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(248, 250, 252, 0.35);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+    }
+
+    .t-btn span {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 2px;
+      color: #cbd5e1;
+    }
+
+    .t-btn:active, .t-btn.pressed {
+      background: rgba(245, 158, 11, 0.45);
+      border-color: #fbbf24;
+      transform: scale(0.94);
+    }
+
+    .t-btn.gas {
+      height: 72px;
+      background: rgba(22, 101, 52, 0.75);
+      border-color: #4ade80;
+    }
+
+    .t-btn.brake {
+      height: 62px;
+      background: rgba(153, 27, 27, 0.75);
+      border-color: #f87171;
+    }
+
+    .t-btn.fork {
+      background: rgba(180, 83, 9, 0.78);
+      border-color: #fbbf24;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      #touch-ui {
+        opacity: 0.42;
+        transition: opacity 0.2s;
+      }
+      #touch-ui:hover {
+        opacity: 0.95;
+      }
+    }
+
+    /* Tela Inicial / Menu Overlay */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(17, 24, 39, 0.82) 0%, rgba(9, 13, 22, 0.96) 100%);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #start-screen.hidden {
+      display: none;
+    }
+
+    .logo-tag {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+
+    .main-title {
+      font-size: clamp(30px, 5.5vw, 56px);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(245, 158, 11, 0.45);
+      margin-bottom: 6px;
+    }
+
+    .main-title span {
+      color: #fbbf24;
+    }
+
+    .subtitle {
+      font-size: clamp(14px, 2vw, 18px);
+      color: #94a3b8;
+      max-width: 620px;
+      margin-bottom: 22px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 720px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 26px;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #e2e8f0;
+    }
+
+    .kbd {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-family: monospace;
+      font-weight: 700;
+      color: #fbbf24;
+      font-size: 12px;
+    }
+
+    .btn-play {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #0f172a;
+      border: 3px solid #fef3c7;
+      font-size: 20px;
+      font-weight: 900;
+      padding: 14px 46px;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #78350f, 0 16px 32px rgba(0, 0, 0, 0.6);
+      letter-spacing: 1px;
+      transition: transform 0.1s;
+    }
+
+    .btn-play:active {
+      transform: translateY(4px);
+      box-shadow: 0 4px 0 #78350f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Container WebGL 3D -->
+  <div id="canvas-container"></div>
+
+  <!-- Notificação Flutuante -->
+  <div id="toast-msg">Pedido Concluído! +R$ 250</div>
+
+  <!-- HUD Operacional -->
+  <div id="hud">
+    <div class="hud-top">
+      <!-- Ordem de Serviço Atual -->
+      <div class="order-card">
+        <div class="order-header">
+          <span class="order-badge" id="order-id">PEDIDO #1042</span>
+          <span class="order-timer" id="order-timer">01:30</span>
+        </div>
+        <div class="order-cargo">
+          <div class="cargo-swatch" id="cargo-color" style="background:#3b82f6;"></div>
+          <div>
+            <div class="cargo-title" id="cargo-name">Eletrônicos - Caixa Azul</div>
+            <div class="cargo-sub" id="cargo-weight">Peso: 650 kg • Frágil</div>
+          </div>
+        </div>
+        <div class="order-steps">
+          <div class="step-item active" id="step-pickup">
+            <span>1.</span>
+            <span id="pickup-text">Pegar palete no Corredor A (Térreo)</span>
+          </div>
+          <div class="step-item" id="step-dropoff">
+            <span>2.</span>
+            <span id="dropoff-text">Entregar na Doca de Carregamento (Caminhão)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel Direito: Pontuação, Câmera e Som -->
+      <div class="hud-right">
+        <div class="stats-bar">
+          <div class="stat-box">
+            <div class="stat-label">Saldo</div>
+            <div class="stat-val" id="stat-money">R$ 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Entregas</div>
+            <div class="stat-val gold" id="stat-deliveries">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Nível</div>
+            <div class="stat-val blue" id="stat-level">1</div>
+          </div>
+        </div>
+
+        <div class="quick-btns">
+          <button type="button" class="hud-btn" id="btn-cam">🎥 Câmera: 3ª Pessoa</button>
+          <button type="button" class="hud-btn" id="btn-horn">📯 Buzina (H)</button>
+          <button type="button" class="hud-btn" id="btn-sound">🔊 Som: ON</button>
+          <button type="button" class="hud-btn" id="btn-reset">🔄 Destravar</button>
+        </div>
+
+        <div class="telemetry-pill">
+          <span>Garfos: <strong id="tel-fork">0.08m</strong></span>
+          <span>Mastro: <strong id="tel-tilt">0°</strong></span>
+          <span>Carga: <strong id="tel-load">Livre</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Touch na Parte Inferior -->
+    <div id="touch-ui">
+      <div class="touch-cluster">
+        <button type="button" class="t-btn" id="t-left">◀<span>Esq</span></button>
+        <button type="button" class="t-btn" id="t-right">▶<span>Dir</span></button>
+      </div>
+
+      <div class="touch-cluster">
+        <button type="button" class="t-btn fork" id="t-fork-up">▲<span>Subir</span></button>
+        <button type="button" class="t-btn fork" id="t-fork-down">▼<span>Descer</span></button>
+        <button type="button" class="t-btn brake" id="t-brake">R<span>Ré/Freio</span></button>
+        <button type="button" class="t-btn gas" id="t-gas">W<span>Acelerar</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tela Inicial -->
+  <div id="start-screen">
+    <div class="logo-tag">SIMULADOR LOGÍSTICO 3D</div>
+    <h1 class="main-title">FORKLIFT <span>PRO 3D</span></h1>
+    <p class="subtitle">Opere uma empilhadeira real no centro de distribuição: encaixe os garfos nos paletes por pedido, eleve a carga nas prateleiras e carregue o caminhão na doca!</p>
+
+    <div class="controls-grid">
+      <div class="ctrl-row"><span class="kbd">W / S</span> ou <span class="kbd">↑ / ↓</span> Acelerar e Ré</div>
+      <div class="ctrl-row"><span class="kbd">A / D</span> ou <span class="kbd">← / →</span> Esterçar Rodas</div>
+      <div class="ctrl-row"><span class="kbd">Q / E</span> ou <span class="kbd">R / F</span> Subir / Descer Garfos</div>
+      <div class="ctrl-row"><span class="kbd">Z / X</span> Inclinar Mastro</div>
+      <div class="ctrl-row"><span class="kbd">C</span> Alternar 4 Câmeras</div>
+      <div class="ctrl-row"><span class="kbd">H</span> Buzina • <span class="kbd">Espaço</span> Freio</div>
+    </div>
+
+    <button type="button" class="btn-play" id="btn-start">JOGAR AGORA</button>
+  </div>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    (function () {
+      // Verifica se Three.js carregou corretamente
+      if (typeof THREE === 'undefined') {
+        document.getElementById('start-screen').innerHTML =
+          '<h2 style="color:#f87171">Erro ao carregar motor 3D (Three.js). Verifique sua conexão com a internet e recarregue a página.</h2>';
+        return;
+      }
+
+      // =========================================================================
+      // 1. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API)
+      // =========================================================================
+      class ForkliftAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.engineOsc = null;
+          this.engineGain = null;
+          this.hydroOsc = null;
+          this.hydroGain = null;
+          this.beepTimer = 0;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AC();
+
+              // Motor contínuo suave
+              this.engineOsc = this.ctx.createOscillator();
+              this.engineGain = this.ctx.createGain();
+              this.engineOsc.type = 'sawtooth';
+              this.engineOsc.frequency.value = 52;
+
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'lowpass';
+              filter.frequency.value = 180;
+
+              this.engineGain.gain.value = 0.03;
+              this.engineOsc.connect(filter);
+              filter.connect(this.engineGain);
+              this.engineGain.connect(this.ctx.destination);
+              this.engineOsc.start();
+
+              // Som hidráulico dos garfos
+              this.hydroOsc = this.ctx.createOscillator();
+              this.hydroGain = this.ctx.createGain();
+              this.hydroOsc.type = 'triangle';
+              this.hydroOsc.frequency.value = 140;
+              this.hydroGain.gain.value = 0;
+              this.hydroOsc.connect(this.hydroGain);
+              this.hydroGain.connect(this.ctx.destination);
+              this.hydroOsc.start();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {}
+        }
+
+        update(speed, isLifting, isReversing, dt) {
+          if (!this.ctx || !this.enabled) {
+            if (this.engineGain) this.engineGain.gain.value = 0;
+            if (this.hydroGain) this.hydroGain.gain.value = 0;
+            return;
+          }
+          const absSpd = Math.abs(speed);
+          this.engineOsc.frequency.setTargetAtTime(50 + absSpd * 9 + (isLifting ? 18 : 0), this.ctx.currentTime, 0.08);
+          this.engineGain.gain.setTargetAtTime(0.035 + Math.min(0.04, absSpd * 0.005), this.ctx.currentTime, 0.08);
+
+          if (isLifting) {
+            this.hydroOsc.frequency.setTargetAtTime(165, this.ctx.currentTime, 0.05);
+            this.hydroGain.gain.setTargetAtTime(0.045, this.ctx.currentTime, 0.05);
+          } else {
+            this.hydroGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+          }
+
+          // Bipe de marcha ré
+          if (isReversing) {
+            this.beepTimer -= dt;
+            if (this.beepTimer <= 0) {
+              this.beepTimer = 0.65;
+              this.playTone(980, 'sine', 0.14, 0.06);
+            }
+          } else {
+            this.beepTimer = 0;
+          }
+        }
+
+        playTone(freq, type, duration, vol = 0.12) {
+          if (!this.ctx || !this.enabled) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (e) {}
+        }
+
+        playHorn() {
+          this.playTone(320, 'sawtooth', 0.25, 0.12);
+          this.playTone(405, 'sawtooth', 0.25, 0.1);
+        }
+
+        playSuccess() {
+          this.playTone(523.25, 'triangle', 0.14, 0.14);
+          setTimeout(() => this.playTone(659.25, 'triangle', 0.14, 0.14), 110);
+          setTimeout(() => this.playTone(783.99, 'triangle', 0.28, 0.16), 220);
+        }
+
+        playPickup() {
+          this.playTone(440, 'sine', 0.12, 0.12);
+          setTimeout(() => this.playTone(587.33, 'sine', 0.16, 0.12), 90);
+        }
+
+        playBump() {
+          this.playTone(95, 'square', 0.15, 0.12);
+        }
+      }
+
+      const audio = new ForkliftAudio();
+
+      // =========================================================================
+      // 2. CENA, RENDERIZADOR E ILUMINAÇÃO THREE.JS
+      // =========================================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x18202c);
+      scene.fog = new THREE.Fog(0x18202c, 35, 95);
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 150);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Iluminação Industrial
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.72);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+      dirLight.position.set(18, 34, 22);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 90;
+      const d = 34;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      // Luzes pontuais no teto do galpão
+      [-14, 0, 14].forEach((zPos) => {
+        const pt = new THREE.PointLight(0xfef3c7, 0.45, 35);
+        pt.position.set(0, 11, zPos);
+        scene.add(pt);
+      });
+
+      // =========================================================================
+      // 3. TEXTURAS PROCEDURAIS (CANVAS TEXTURES)
+      // =========================================================================
+      function createConcreteTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const g = c.getContext('2d');
+        g.fillStyle = '#475569';
+        g.fillRect(0, 0, 512, 512);
+
+        // Granulação de concreto
+        for (let i = 0; i < 6000; i++) {
+          const v = 60 + Math.floor(Math.random() * 35);
+          g.fillStyle = `rgb(${v},${v + 8},${v + 18})`;
+          g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+
+        // Juntas de dilatação
+        g.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        g.lineWidth = 3;
+        g.strokeRect(0, 0, 512, 512);
+        g.beginPath();
+        g.moveTo(256, 0);
+        g.lineTo(256, 512);
+        g.moveTo(0, 256);
+        g.lineTo(512, 256);
+        g.stroke();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 14);
+        return tex;
+      }
+
+      function createAisleSignTexture(text) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#f59e0b';
+        g.fillRect(0, 0, 256, 128);
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 10;
+        g.strokeRect(5, 5, 246, 118);
+        g.fillStyle = '#0f172a';
+        g.font = 'bold 42px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(text, 128, 66);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createHazardStripeTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#eab308';
+        g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#0f172a';
+        for (let i = -128; i < 256; i += 32) {
+          g.beginPath();
+          g.moveTo(i, 0);
+          g.lineTo(i + 16, 0);
+          g.lineTo(i - 48, 128);
+          g.lineTo(i - 64, 128);
+          g.closePath();
+          g.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 1);
+        return tex;
+      }
+
+      // =========================================================================
+      // 4. CONSTRUÇÃO DO GALPÃO LOGÍSTICO, PORTA-PALETES E CAMINHÃO
+      // =========================================================================
+      const colliders = []; // Caixas de colisão AABB { minX, maxX, minZ, maxZ }
+      const rackSlots = []; // Posições de armazenamento { id, label, x, y, z, occupiedBy }
+
+      function addStaticCollider(x, z, w, d) {
+        colliders.push({
+          minX: x - w / 2,
+          maxX: x + w / 2,
+          minZ: z - d / 2,
+          maxZ: z + d / 2
+        });
+      }
+
+      function buildWarehouse() {
+        // Piso industrial
+        const floorGeo = new THREE.PlaneGeometry(66, 66);
+        const floorMat = new THREE.MeshStandardMaterial({
+          map: createConcreteTexture(),
+          roughness: 0.85,
+          metalness: 0.1
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Faixas amarelas de circulação
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const linePositions = [-16, -6, 6, 16];
+        linePositions.forEach((x) => {
+          const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 48), lineMat);
+          strip.rotation.x = -Math.PI / 2;
+          strip.position.set(x, 0.01, 0);
+          scene.add(strip);
+        });
+
+        // Paredes do Galpão
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(66, 13, 0.8), wallMat);
+        backWall.position.set(0, 6.5, -28);
+        scene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, 13, 66), wallMat);
+        leftWall.position.set(-28, 6.5, 0);
+        scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, 13, 66), wallMat);
+        rightWall.position.set(28, 6.5, 0);
+        scene.add(rightWall);
+
+        // Parede frontal com abertura da Doca de Carregamento
+        const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(24, 13, 0.8), wallMat);
+        frontLeft.position.set(-16, 6.5, 27);
+        scene.add(frontLeft);
+
+        const frontRight = new THREE.Mesh(new THREE.BoxGeometry(24, 13, 0.8), wallMat);
+        frontRight.position.set(16, 6.5, 27);
+        scene.add(frontRight);
+
+        const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(8, 6.5, 0.8), wallMat);
+        frontHeader.position.set(0, 9.75, 27);
+        scene.add(frontHeader);
+
+        // Faixa zebrada na Doca de Carregamento
+        const hazardMat = new THREE.MeshBasicMaterial({ map: createHazardStripeTexture() });
+        const dockStripe = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 0.6), hazardMat);
+        dockStripe.rotation.x = -Math.PI / 2;
+        dockStripe.position.set(0, 0.015, 25.8);
+        scene.add(dockStripe);
+
+        // Caminhão Baú na Doca (Z = 27 a 37)
+        buildDockTruck();
+
+        // Porta-Paletes (Racks Industriais)
+        // Corredor A (Esquerda X = -11), Corredor B (Centro-Direita X = 11)
+        const shelfLevels = [0.0, 1.65, 3.3]; // Altura da base de cada andar
+        const aisleConfigs = [
+          { aisle: 'Corredor A', x: -11.5, facing: 1 },
+          { aisle: 'Corredor B', x: 11.5, facing: -1 }
+        ];
+
+        const uprightMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.6, roughness: 0.4 });
+        const beamMat = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.4, roughness: 0.5 });
+
+        aisleConfigs.forEach((cfg) => {
+          // Placa do Corredor
+          const signMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 1.1, 0.15),
+            new THREE.MeshBasicMaterial({ map: createAisleSignTexture(cfg.aisle.toUpperCase()) })
+          );
+          signMesh.position.set(cfg.x, 5.6, -15.5);
+          scene.add(signMesh);
+
+          // 3 módulos ao longo do eixo Z
+          [-11, -3, 5].forEach((zCenter, modIdx) => {
+            const bayW = 2.4;
+            const bayD = 5.4;
+
+            // Colunas verticais do porta-paletes
+            [-bayW / 2, bayW / 2].forEach((dx) => {
+              [-bayD / 2, bayD / 2].forEach((dz) => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.2, 0.14), uprightMat);
+                post.position.set(cfg.x + dx, 2.6, zCenter + dz);
+                post.castShadow = true;
+                post.receiveShadow = true;
+                scene.add(post);
+              });
+            });
+
+            // Colisor na estrutura metálica traseira para não atravessar o rack
+            addStaticCollider(cfg.x - cfg.facing * 0.75, zCenter, 0.9, bayD);
+
+            // Longarinas horizontais (Nível 1 e Nível 2)
+            [1.55, 3.2].forEach((beamY) => {
+              [-bayW / 2, bayW / 2].forEach((dx) => {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, bayD), beamMat);
+                beam.position.set(cfg.x + dx, beamY, zCenter);
+                beam.castShadow = true;
+                scene.add(beam);
+              });
+            });
+
+            // 2 posições de palete por módulo e por nível (Térreo, Nível 1, Nível 2)
+            [-1.35, 1.35].forEach((dzSlot, slotSubIdx) => {
+              shelfLevels.forEach((lvlY, lvlIdx) => {
+                const slotNum = modIdx * 2 + slotSubIdx + 1;
+                const levelName = lvlIdx === 0 ? 'Térreo' : `Nível ${lvlIdx}`;
+                rackSlots.push({
+                  id: `${cfg.aisle}-M${slotNum}-L${lvlIdx}`,
+                  label: `${cfg.aisle} • Pos. ${slotNum} (${levelName})`,
+                  x: cfg.x,
+                  y: lvlY,
+                  z: zCenter + dzSlot,
+                  approachX: cfg.x + cfg.facing * 3.1,
+                  approachZ: zCenter + dzSlot,
+                  level: lvlIdx,
+                  occupiedBy: null
+                });
+              });
+            });
+          });
+        });
+
+        // Cones de segurança decorativos
+        const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+        [
+          [-4.8, 24.5],
+          [4.8, 24.5],
+          [-16.5, 12],
+          [16.5, 12]
+        ].forEach(([cx, cz]) => {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 12), coneMat);
+          cone.position.set(cx, 0.35, cz);
+          cone.castShadow = true;
+          scene.add(cone);
+        });
+      }
+
+      function buildDockTruck() {
+        const truckGroup = new THREE.Group();
+        truckGroup.position.set(0, 0, 31.8);
+
+        // Baú do caminhão (Assoalho na altura Y = 0.95m)
+        const floorThick = 0.25;
+        const cargoFloorY = 0.95;
+        const boxW = 3.4;
+        const boxH = 3.2;
+        const boxL = 8.4;
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.2 });
+        const innerMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 });
+
+        // Assoalho do baú
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(boxW, floorThick, boxL), innerMat);
+        bed.position.set(0, cargoFloorY - floorThick / 2, 0);
+        bed.receiveShadow = true;
+        truckGroup.add(bed);
+
+        // Paredes laterais, teto e fundo do baú (abertura voltada para Z negativo - galpão)
+        const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.16, boxH, boxL), bodyMat);
+        leftSide.position.set(-boxW / 2, cargoFloorY + boxH / 2, 0);
+        truckGroup.add(leftSide);
+
+        const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.16, boxH, boxL), bodyMat);
+        rightSide.position.set(boxW / 2, cargoFloorY + boxH / 2, 0);
+        truckGroup.add(rightSide);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.16, 0.18, boxL), bodyMat);
+        roof.position.set(0, cargoFloorY + boxH, 0);
+        truckGroup.add(roof);
+
+        const backDoor = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, 0.2), bodyMat);
+        backDoor.position.set(0, cargoFloorY + boxH / 2, boxL / 2);
+        truckGroup.add(backDoor);
+
+        // Rampa niveladora de aço conectando o piso do galpão (Z=25.5, Y=0) ao baú (Z=27.6, Y=0.95)
+        const rampGeo = new THREE.BoxGeometry(3.1, 0.14, 2.5);
+        const rampMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.4 });
+        const ramp = new THREE.Mesh(rampGeo, rampMat);
+        ramp.position.set(0, 0.46, -5.2);
+        ramp.rotation.x = 0.41; // Sobe em direção ao caminhão
+        ramp.receiveShadow = true;
+        truckGroup.add(ramp);
+
+        // Rodas do caminhão
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+        [-1.55, 1.55].forEach((wx) => {
+          [-2.2, 2.4].forEach((wz) => {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 16), wheelMat);
+            w.rotation.z = Math.PI / 2;
+            w.position.set(wx, 0.5, wz);
+            truckGroup.add(w);
+          });
+        });
+
+        scene.add(truckGroup);
+
+        // Adiciona posição de destino na Doca / Caminhão
+        rackSlots.push({
+          id: 'DOCA-CAMINHAO',
+          label: 'Doca de Carregamento (Baú do Caminhão)',
+          x: 0,
+          y: 0.95,
+          z: 29.3,
+          approachX: 0,
+          approachZ: 24.5,
+          isDock: true,
+          occupiedBy: null
+        });
+      }
+
+      buildWarehouse();
+
+      // =========================================================================
+      // 5. CONSTRUÇÃO DA EMPILHADEIRA 3D (CHASSI, MASTRO, GARFOS, VOLANTE)
+      // =========================================================================
+      const forklift = {
+        group: new THREE.Group(),
+        mastPivot: new THREE.Group(),
+        carriage: new THREE.Group(),
+        steeringWheel: null,
+        rearWheels: [],
+        frontWheels: [],
+        beaconLight: null,
+        beaconMesh: null,
+
+        // Física e Estado
+        pos: new THREE.Vector3(0, 0, 8),
+        heading: Math.PI, // Virada para -Z (interior do galpão)
+        speed: 0,
+        steerAngle: 0,
+        forkHeight: 0.08, // 0.06m a 3.55m
+        mastTilt: 0, // radianos (-0.12 a +0.12)
+        attachedPallet: null
+      };
+
+      function buildForklift() {
+        const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.25 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+
+        // Chassi principal
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.72, 2.25), yellowMat);
+        body.position.set(0, 0.62, 0);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        forklift.group.add(body);
+
+        // Contrapeso traseiro robusto
+        const counterweight = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.86, 0.58), yellowMat);
+        counterweight.position.set(0, 0.72, -1.18);
+        counterweight.castShadow = true;
+        forklift.group.add(counterweight);
+
+        // Grade traseira preta
+        const grill = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.08), darkMat);
+        grill.position.set(0, 0.74, -1.48);
+        forklift.group.add(grill);
+
+        // Banco do operador
+        const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.52), darkMat);
+        seatBase.position.set(0, 1.05, -0.2);
+        forklift.group.add(seatBase);
+        const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.55, 0.12), darkMat);
+        seatBack.position.set(0, 1.35, -0.44);
+        seatBack.rotation.x = -0.15;
+        forklift.group.add(seatBack);
+
+        // Coluna de direção e Volante
+        const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.68, 10), darkMat);
+        steerCol.position.set(0, 1.25, 0.55);
+        steerCol.rotation.x = -0.45;
+        forklift.group.add(steerCol);
+
+        forklift.steeringWheel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.028, 8, 20), darkMat);
+        forklift.steeringWheel.position.set(0, 1.54, 0.4);
+        forklift.steeringWheel.rotation.x = 1.1;
+        forklift.group.add(forklift.steeringWheel);
+
+        // Gaiola de proteção (Overhead Guard)
+        const pillarPositions = [
+          [-0.58, 0.72],
+          [0.58, 0.72],
+          [-0.58, -0.78],
+          [0.58, -0.78]
+        ];
+        pillarPositions.forEach(([px, pz]) => {
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.45, 8), darkMat);
+          pillar.position.set(px, 1.65, pz);
+          pillar.castShadow = true;
+          forklift.group.add(pillar);
+        });
+
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.08, 1.62), darkMat);
+        canopy.position.set(0, 2.38, -0.03);
+        canopy.castShadow = true;
+        forklift.group.add(canopy);
+
+        // Giroflex Laranja no Topo
+        const beaconGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.16, 12);
+        const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff6b00 });
+        forklift.beaconMesh = new THREE.Mesh(beaconGeo, beaconMat);
+        forklift.beaconMesh.position.set(0, 2.5, -0.6);
+        forklift.group.add(forklift.beaconMesh);
+
+        forklift.beaconLight = new THREE.PointLight(0xff6b00, 1.2, 8);
+        forklift.beaconLight.position.set(0, 2.65, -0.6);
+        forklift.group.add(forklift.beaconLight);
+
+        // Faróis dianteiros
+        [-0.48, 0.48].forEach((hx) => {
+          const lamp = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.07, 0.08, 12),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+          );
+          lamp.rotation.x = Math.PI / 2;
+          lamp.position.set(hx, 1.75, 0.76);
+          forklift.group.add(lamp);
+        });
+
+        // Rodas Dianteiras (Maiores - Tração)
+        [-0.76, 0.76].forEach((wx) => {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 18), tireMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, 0.36, 0.76);
+          wheel.castShadow = true;
+          forklift.group.add(wheel);
+          forklift.frontWheels.push(wheel);
+        });
+
+        // Rodas Traseiras (Menores - Esterçam!)
+        [-0.72, 0.72].forEach((wx) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(wx, 0.28, -0.95);
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 16), tireMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.castShadow = true;
+          pivot.add(wheel);
+          forklift.group.add(pivot);
+          forklift.rearWheels.push({ pivot, mesh: wheel });
+        });
+
+        // Mastro Telescópico Dianteiro (Eixo Z = +1.18)
+        forklift.mastPivot.position.set(0, 0.25, 1.18);
+        forklift.group.add(forklift.mastPivot);
+
+        [-0.36, 0.36].forEach((mx) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.85, 0.14), darkMat);
+          rail.position.set(mx, 1.92, 0);
+          rail.castShadow = true;
+          forklift.mastPivot.add(rail);
+        });
+
+        // Travessas do mastro
+        [0.4, 2.0, 3.75].forEach((my) => {
+          const cross = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.12), darkMat);
+          cross.position.set(0, my, 0);
+          forklift.mastPivot.add(cross);
+        });
+
+        // Carro Porta-Garfos (Sobe e Desce)
+        forklift.carriage.position.set(0, forklift.forkHeight, 0.1);
+        forklift.mastPivot.add(forklift.carriage);
+
+        // Grade protetora de carga (Backrest)
+        const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.85, 0.06), darkMat);
+        backrest.position.set(0, 0.45, 0);
+        forklift.carriage.add(backrest);
+
+        // Dois Garfos Metálicos (Lâminas horizontais)
+        [-0.27, 0.27].forEach((fx) => {
+          // Haste vertical do garfo
+          const shank = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.48, 0.05), steelMat);
+          shank.position.set(fx, 0.24, 0.05);
+          forklift.carriage.add(shank);
+
+          // Lâmina horizontal do garfo (1.25m de comprimento)
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 1.28), steelMat);
+          blade.position.set(fx, 0.022, 0.68);
+          blade.castShadow = true;
+          forklift.carriage.add(blade);
+        });
+
+        forklift.group.position.copy(forklift.pos);
+        forklift.group.rotation.y = forklift.heading;
+        scene.add(forklift.group);
+      }
+
+      buildForklift();
+
+      // =========================================================================
+      // 6. PALETES DE MADEIRA E CARGAS POR PEDIDO
+      // =========================================================================
+      const CARGO_TYPES = [
+        { name: 'Eletrônicos - Caixa Azul', color: 0x2563eb, hex: '#2563eb', weight: 520, tag: 'Frágil', style: 'boxes' },
+        { name: 'Alimentos - Caixa Verde', color: 0x16a34a, hex: '#16a34a', weight: 680, tag: 'Perecível', style: 'boxes' },
+        { name: 'Peças Automotivas - Caixa Vermelha', color: 0xdc2626, hex: '#dc2626', weight: 940, tag: 'Pesado', style: 'boxes' },
+        { name: 'Químicos Industriais - Tambor Amarelo', color: 0xeab308, hex: '#eab308', weight: 820, tag: 'Perigoso', style: 'drums' },
+        { name: 'Bebidas - Caixa Laranja', color: 0xea580c, hex: '#ea580c', weight: 760, tag: 'Empilhado', style: 'boxes' }
+      ];
+
+      const pallets = [];
+
+      function createPalletMesh(cargoDef) {
+        const group = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
+
+        // Base do palete PBR (1.25m x 1.25m, altura total 0.16m com fendas para garfos)
+        // Tábuas inferiores
+        [-0.48, 0, 0.48].forEach((bx) => {
+          const bottomBoard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 1.22), woodMat);
+          bottomBoard.position.set(bx, 0.015, 0);
+          bottomBoard.castShadow = true;
+          bottomBoard.receiveShadow = true;
+          group.add(bottomBoard);
+
+          // Tacos de elevação (criam o vão livre de 10cm para entrada dos garfos)
+          [-0.48, 0, 0.48].forEach((bz) => {
+            const block = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.14), woodMat);
+            block.position.set(bx, 0.08, bz);
+            group.add(block);
+          });
+        });
+
+        // Deck superior do palete
+        [-0.46, -0.23, 0, 0.23, 0.46].forEach((tz) => {
+          const topBoard = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.03, 0.16), woodMat);
+          topBoard.position.set(0, 0.145, tz);
+          topBoard.castShadow = true;
+          topBoard.receiveShadow = true;
+          group.add(topBoard);
+        });
+
+        // Carga em cima do palete
+        const cargoMat = new THREE.MeshStandardMaterial({ color: cargoDef.color, roughness: 0.45 });
+        const strapMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+        if (cargoDef.style === 'drums') {
+          // 4 Tambores industriais
+          [
+            [-0.28, -0.28],
+            [0.28, -0.28],
+            [-0.28, 0.28],
+            [0.28, 0.28]
+          ].forEach(([dx, dz]) => {
+            const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.88, 16), cargoMat);
+            drum.position.set(dx, 0.6, dz);
+            drum.castShadow = true;
+            group.add(drum);
+          });
+        } else {
+          // Caixas empilhadas com cintas de amarração
+          const boxMain = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.86, 1.06), cargoMat);
+          boxMain.position.set(0, 0.59, 0);
+          boxMain.castShadow = true;
+          boxMain.receiveShadow = true;
+          group.add(boxMain);
+
+          const strap1 = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.88, 0.05), strapMat);
+          strap1.position.set(0, 0.59, 0);
+          group.add(strap1);
+
+          const strap2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 1.08), strapMat);
+          strap2.position.set(0, 0.59, 0);
+          group.add(strap2);
+        }
+
+        return group;
+      }
+
+      // Popula paletes iniciais nos slots dos racks (exceto a Doca e 2 slots vazios para entregas)
+      function spawnInitialPallets() {
+        const storageSlots = rackSlots.filter((s) => !s.isDock);
+        // Deixa alguns slots livres para pedidos de armazenagem em altura
+        storageSlots.forEach((slot, idx) => {
+          if (idx % 3 === 1) return; // Deixa 1/3 dos slots vazios para subir carga!
+          const cargoDef = CARGO_TYPES[idx % CARGO_TYPES.length];
+          const mesh = createPalletMesh(cargoDef);
+          mesh.position.set(slot.x, slot.y, slot.z);
+          scene.add(mesh);
+
+          const palletObj = {
+            id: idx + 1,
+            mesh,
+            cargo: cargoDef,
+            slot,
+            pos: new THREE.Vector3(slot.x, slot.y, slot.z),
+            rotY: 0,
+            isCarried: false
+          };
+          slot.occupiedBy = palletObj;
+          pallets.push(palletObj);
+        });
+      }
+
+      spawnInitialPallets();
+
+      // =========================================================================
+      // 7. MARCADORES 3D DE PEDIDO (ORIGEM E DESTINO) + SISTEMA DE PEDIDOS
+      // =========================================================================
+      const pickupMarker = new THREE.Group();
+      const dropoffMarker = new THREE.Group();
+
+      function createWaypointMarker(colorHex) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.78 });
+
+        // Anel no chão
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.9, 28), mat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.04;
+        g.add(ring);
+
+        // Seta flutuante apontando para baixo
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 12), mat);
+        cone.rotation.x = Math.PI;
+        cone.position.y = 1.65;
+        g.add(cone);
+
+        return g;
+      }
+
+      const pMarkerObj = createWaypointMarker(0xf59e0b);
+      pickupMarker.add(pMarkerObj);
+      scene.add(pickupMarker);
+
+      const dMarkerObj = createWaypointMarker(0x22c55e);
+      dropoffMarker.add(dMarkerObj);
+      scene.add(dropoffMarker);
+
+      // Estado do Jogo e Pedido Atual
+      const game = {
+        started: false,
+        money: 0,
+        deliveries: 0,
+        level: 1,
+        cameraMode: 0, // 0: 3ª Pessoa, 1: Garfos (Precisão), 2: Cabine, 3: Aérea
+        currentOrder: null,
+        orderNum: 1040
+      };
+
+      const CAM_NAMES = ['3ª Pessoa', 'Garfos (Precisão)', 'Cabine', 'Vista Aérea'];
+
+      function showToast(text, borderColor = '#22c55e') {
+        const el = document.getElementById('toast-msg');
+        el.textContent = text;
+        el.style.borderColor = borderColor;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function generateNewOrder() {
+        game.orderNum++;
+        const availablePallets = pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock);
+        if (availablePallets.length === 0) {
+          // Recria paletes se todos tiverem sido enviados para a doca
+          pallets.forEach((p) => scene.remove(p.mesh));
+          pallets.length = 0;
+          rackSlots.forEach((s) => (s.occupiedBy = null));
+          spawnInitialPallets();
+        }
+
+        const candidates = pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock);
+        const targetPallet = candidates[Math.floor(Math.random() * candidates.length)];
+
+        // Alterna entre entregar na Doca (Caminhão) ou subir carga para um slot alto vazio!
+        const emptyHighSlots = rackSlots.filter((s) => !s.isDock && !s.occupiedBy && s.level >= 1);
+        const sendToDock = game.deliveries % 2 === 0 || emptyHighSlots.length === 0;
+
+        let destSlot;
+        if (sendToDock) {
+          destSlot = rackSlots.find((s) => s.isDock);
+        } else {
+          destSlot = emptyHighSlots[Math.floor(Math.random() * emptyHighSlots.length)];
+        }
+
+        game.currentOrder = {
+          id: `PEDIDO #${game.orderNum}`,
+          pallet: targetPallet,
+          destSlot: destSlot,
+          pickedUp: false,
+          timeLeft: 95
+        };
+
+        updateOrderHUD();
+      }
+
+      function updateOrderHUD() {
+        const ord = game.currentOrder;
+        if (!ord) return;
+
+        document.getElementById('order-id').textContent = ord.id;
+        document.getElementById('cargo-color').style.background = ord.pallet.cargo.hex;
+        document.getElementById('cargo-name').textContent = ord.pallet.cargo.name;
+        document.getElementById('cargo-weight').textContent = `Peso: ${ord.pallet.cargo.weight} kg • ${ord.pallet.cargo.tag}`;
+
+        const originLabel = ord.pallet.slot ? ord.pallet.slot.label : 'Pátio Central';
+        document.getElementById('pickup-text').textContent = `Pegar palete: ${originLabel}`;
+        document.getElementById('dropoff-text').textContent = `Entregar em: ${ord.destSlot.label}`;
+
+        const step1 = document.getElementById('step-pickup');
+        const step2 = document.getElementById('step-dropoff');
+
+        if (!ord.pickedUp) {
+          step1.className = 'step-item active';
+          step2.className = 'step-item';
+          pickupMarker.visible = true;
+          pickupMarker.position.set(ord.pallet.pos.x, ord.pallet.pos.y, ord.pallet.pos.z);
+          dropoffMarker.visible = false;
+        } else {
+          step1.className = 'step-item done';
+          step2.className = 'step-item active';
+          pickupMarker.visible = false;
+          dropoffMarker.visible = true;
+          dropoffMarker.position.set(ord.destSlot.x, ord.destSlot.y, ord.destSlot.z);
+        }
+      }
+
+      // =========================================================================
+      // 8. CONTROLES (TECLADO + TOUCH)
+      // =========================================================================
+      const input = {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        forkUp: false,
+        forkDown: false,
+        tiltBack: false,
+        tiltFwd: false,
+        handbrake: false
+      };
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.code;
+        if (k === 'KeyW' || k === 'ArrowUp') input.forward = true;
+        if (k === 'KeyS' || k === 'ArrowDown') input.backward = true;
+        if (k === 'KeyA' || k === 'ArrowLeft') input.left = true;
+        if (k === 'KeyD' || k === 'ArrowRight') input.right = true;
+        if (k === 'KeyQ' || k === 'KeyR') input.forkUp = true;
+        if (k === 'KeyE' || k === 'KeyF') input.forkDown = true;
+        if (k === 'KeyZ') input.tiltBack = true;
+        if (k === 'KeyX') input.tiltFwd = true;
+        if (k === 'Space') {
+          e.preventDefault();
+          input.handbrake = true;
+        }
+        if (k === 'KeyC') cycleCamera();
+        if (k === 'KeyH') audio.playHorn();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.code;
+        if (k === 'KeyW' || k === 'ArrowUp') input.forward = false;
+        if (k === 'KeyS' || k === 'ArrowDown') input.backward = false;
+        if (k === 'KeyA' || k === 'ArrowLeft') input.left = false;
+        if (k === 'KeyD' || k === 'ArrowRight') input.right = false;
+        if (k === 'KeyQ' || k === 'KeyR') input.forkUp = false;
+        if (k === 'KeyE' || k === 'KeyF') input.forkDown = false;
+        if (k === 'KeyZ') input.tiltBack = false;
+        if (k === 'KeyX') input.tiltFwd = false;
+        if (k === 'Space') input.handbrake = false;
+      });
+
+      function bindTouch(btnId, prop) {
+        const btn = document.getElementById(btnId);
+        const down = (e) => {
+          e.preventDefault();
+          btn.classList.add('pressed');
+          input[prop] = true;
+        };
+        const up = (e) => {
+          e.preventDefault();
+          btn.classList.remove('pressed');
+          input[prop] = false;
+        };
+        btn.addEventListener('touchstart', down, { passive: false });
+        btn.addEventListener('touchend', up, { passive: false });
+        btn.addEventListener('touchcancel', up, { passive: false });
+        btn.addEventListener('mousedown', down);
+        btn.addEventListener('mouseup', up);
+        btn.addEventListener('mouseleave', up);
+      }
+
+      bindTouch('t-left', 'left');
+      bindTouch('t-right', 'right');
+      bindTouch('t-gas', 'forward');
+      bindTouch('t-brake', 'backward');
+      bindTouch('t-fork-up', 'forkUp');
+      bindTouch('t-fork-down', 'forkDown');
+
+      function cycleCamera() {
+        game.cameraMode = (game.cameraMode + 1) % 4;
+        document.getElementById('btn-cam').textContent = `🎥 Câmera: ${CAM_NAMES[game.cameraMode]}`;
+      }
+
+      document.getElementById('btn-cam').addEventListener('click', cycleCamera);
+      document.getElementById('btn-horn').addEventListener('click', () => audio.playHorn());
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        audio.enabled = !audio.enabled;
+        e.target.textContent = audio.enabled ? '🔊 Som: ON' : '🔇 Som: OFF';
+      });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        forklift.pos.set(0, 0, 8);
+        forklift.heading = Math.PI;
+        forklift.speed = 0;
+        showToast('Empilhadeira reposicionada no corredor central!', '#38bdf8');
+      });
+
+      document.getElementById('btn-start').addEventListener('click', () => {
+        audio.init();
+        document.getElementById('start-screen').classList.add('hidden');
+        game.started = true;
+        if (!game.currentOrder) generateNewOrder();
+      });
+
+      // =========================================================================
+      // 9. FÍSICA DA EMPILHADEIRA, ENGATE DE PALETE E ENTREGA DE PEDIDO
+      // =========================================================================
+      function checkCollision(nx, nz) {
+        // Limites internos do galpão (com abertura da doca entre X = -3.2 e +3.2 até Z = 27.2)
+        if (nx < -26.2 || nx > 26.2 || nz < -26.2) return true;
+        if (nz > 25.5 && (nx < -3.0 || nx > 3.0)) return true;
+        if (nz > 27.3) return true;
+
+        const r = 1.05;
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function updatePhysics(dt) {
+        // Pisca giroflex
+        const blink = Math.sin(performance.now() * 0.012) > 0;
+        forklift.beaconLight.intensity = blink ? 1.5 : 0.15;
+        forklift.beaconMesh.material.color.setHex(blink ? 0xff7b00 : 0x7c2d12);
+
+        if (!game.started) return;
+
+        // Timer do pedido
+        if (game.currentOrder) {
+          game.currentOrder.timeLeft = Math.max(0, game.currentOrder.timeLeft - dt);
+          const mins = Math.floor(game.currentOrder.timeLeft / 60);
+          const secs = Math.floor(game.currentOrder.timeLeft % 60);
+          document.getElementById('order-timer').textContent =
+            `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // Aceleração e Frenagem (peso da carga reduz ligeiramente aceleração)
+        const loadFactor = forklift.attachedPallet ? 0.84 : 1.0;
+        const maxFwd = 7.8 * loadFactor;
+        const maxRev = -4.6 * loadFactor;
+
+        if (input.handbrake) {
+          forklift.speed *= 0.82;
+        } else if (input.forward) {
+          forklift.speed += 11.5 * loadFactor * dt;
+        } else if (input.backward) {
+          forklift.speed -= 10.5 * loadFactor * dt;
+        } else {
+          forklift.speed *= Math.pow(0.08, dt);
+        }
+
+        forklift.speed = Math.max(maxRev, Math.min(maxFwd, forklift.speed));
+        if (Math.abs(forklift.speed) < 0.02) forklift.speed = 0;
+
+        // Esterçamento realista nas rodas traseiras
+        const targetSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        forklift.steerAngle += (targetSteer * 0.52 - forklift.steerAngle) * Math.min(1, dt * 9);
+
+        // Rotação do volante e das rodas traseiras
+        forklift.steeringWheel.rotation.z = -forklift.steerAngle * 4.5;
+        forklift.rearWheels.forEach((rw) => {
+          rw.pivot.rotation.y = -forklift.steerAngle;
+          rw.mesh.rotation.x += forklift.speed * dt * 3.2;
+        });
+        forklift.frontWheels.forEach((fw) => {
+          fw.rotation.x += forklift.speed * dt * 2.5;
+        });
+
+        // Movimento no plano XZ
+        if (Math.abs(forklift.speed) > 0.01) {
+          const turnRate = forklift.steerAngle * (forklift.speed / 3.6);
+          forklift.heading += turnRate * dt;
+
+          const dirX = Math.sin(forklift.heading);
+          const dirZ = Math.cos(forklift.heading);
+
+          const nextX = forklift.pos.x + dirX * forklift.speed * dt;
+          const nextZ = forklift.pos.z + dirZ * forklift.speed * dt;
+
+          if (!checkCollision(nextX, forklift.pos.z)) {
+            forklift.pos.x = nextX;
+          } else {
+            if (Math.abs(forklift.speed) > 2.2) audio.playBump();
+            forklift.speed *= -0.25;
+          }
+
+          if (!checkCollision(forklift.pos.x, nextZ)) {
+            forklift.pos.z = nextZ;
+          } else {
+            if (Math.abs(forklift.speed) > 2.2) audio.playBump();
+            forklift.speed *= -0.25;
+          }
+        }
+
+        // Elevação Hidráulica dos Garfos (0.06m até 3.55m)
+        const isLifting = input.forkUp || input.forkDown;
+        if (input.forkUp) {
+          forklift.forkHeight = Math.min(3.55, forklift.forkHeight + 1.25 * dt);
+        }
+        if (input.forkDown) {
+          forklift.forkHeight = Math.max(0.06, forklift.forkHeight - 1.35 * dt);
+        }
+
+        // Inclinação do Mastro (Tilt)
+        if (input.tiltBack) {
+          forklift.mastTilt = Math.max(-0.11, forklift.mastTilt - 0.35 * dt);
+        }
+        if (input.tiltFwd) {
+          forklift.mastTilt = Math.min(0.11, forklift.mastTilt + 0.35 * dt);
+        }
+
+        forklift.group.position.copy(forklift.pos);
+        forklift.group.rotation.y = forklift.heading;
+        forklift.mastPivot.rotation.x = forklift.mastTilt;
+        forklift.carriage.position.y = forklift.forkHeight;
+
+        // Atualiza telemetria HUD
+        document.getElementById('tel-fork').textContent = `${forklift.forkHeight.toFixed(2)}m`;
+        document.getElementById('tel-tilt').textContent = `${Math.round((-forklift.mastTilt * 180) / Math.PI)}°`;
+
+        // Calcula ponta dos garfos no espaço mundial
+        const forkTipWorld = new THREE.Vector3(0, 0.05, 0.72);
+        forklift.carriage.localToWorld(forkTipWorld);
+
+        // Lógica de Pegar e Soltar Paletes
+        handlePalletInteraction(forkTipWorld);
+
+        // Atualiza áudio
+        audio.update(forklift.speed, isLifting, forklift.speed < -0.25, dt);
+      }
+
+      function handlePalletInteraction(forkTipWorld) {
+        if (!forklift.attachedPallet) {
+          // Procura um palete alinhado com os garfos baixos
+          for (let i = 0; i < pallets.length; i++) {
+            const p = pallets[i];
+            const horizDist = Math.hypot(forkTipWorld.x - p.pos.x, forkTipWorld.z - p.pos.z);
+            const vertDiff = forkTipWorld.y - p.pos.y;
+
+            // Garfos encaixados na altura do palete (entre 0.03m e 0.25m acima da base do palete)
+            if (horizDist < 0.85 && vertDiff >= 0.02 && vertDiff <= 0.26) {
+              // Quando o operador sobe os garfos acima da base do palete, o palete engata!
+              if (vertDiff > 0.13) {
+                forklift.attachedPallet = p;
+                p.isCarried = true;
+                if (p.slot) {
+                  p.slot.occupiedBy = null;
+                  p.slot = null;
+                }
+                audio.playPickup();
+                document.getElementById('tel-load').textContent = `${p.cargo.weight} kg`;
+
+                if (game.currentOrder && game.currentOrder.pallet === p && !game.currentOrder.pickedUp) {
+                  game.currentOrder.pickedUp = true;
+                  updateOrderHUD();
+                  showToast('Palete coletado! Leve até o destino indicado.', '#f59e0b');
+                }
+                break;
+              }
+            }
+          }
+        } else {
+          // Mantém palete preso aos garfos
+          const p = forklift.attachedPallet;
+          const carryPos = new THREE.Vector3(0, -0.02, 0.74);
+          forklift.carriage.localToWorld(carryPos);
+          p.pos.copy(carryPos);
+          p.mesh.position.copy(p.pos);
+          p.mesh.rotation.y = forklift.heading;
+          p.mesh.rotation.x = forklift.mastTilt;
+
+          // Verifica se o operador posicionou sobre o destino e baixou os garfos
+          if (game.currentOrder && game.currentOrder.pallet === p) {
+            const dest = game.currentOrder.destSlot;
+            const horizDist = Math.hypot(p.pos.x - dest.x, p.pos.z - dest.z);
+            const heightAboveDest = p.pos.y - dest.y;
+
+            // Se estiver alinhado com a prateleira/doca e baixar os garfos até apoiar o palete
+            if (horizDist < 1.15 && heightAboveDest <= 0.08 && heightAboveDest >= -0.15 && input.forkDown) {
+              // Deposita o palete no destino!
+              p.isCarried = false;
+              p.pos.set(dest.x, dest.y, dest.z);
+              p.mesh.position.copy(p.pos);
+              p.mesh.rotation.set(0, 0, 0);
+              if (!dest.isDock) {
+                dest.occupiedBy = p;
+                p.slot = dest;
+              } else {
+                // Na doca do caminhão, o palete é despachado e removido após 1.2s
+                setTimeout(() => {
+                  scene.remove(p.mesh);
+                  const idx = pallets.indexOf(p);
+                  if (idx !== -1) pallets.splice(idx, 1);
+                }, 1200);
+              }
+
+              forklift.attachedPallet = null;
+              document.getElementById('tel-load').textContent = 'Livre';
+
+              // Conclui o pedido e premia o jogador
+              const timeBonus = Math.round(game.currentOrder.timeLeft * 2);
+              const reward = 220 + timeBonus;
+              game.money += reward;
+              game.deliveries++;
+              game.level = 1 + Math.floor(game.deliveries / 3);
+
+              document.getElementById('stat-money').textContent = `R$ ${game.money}`;
+              document.getElementById('stat-deliveries').textContent = game.deliveries;
+              document.getElementById('stat-level').textContent = game.level;
+
+              audio.playSuccess();
+              showToast(`Pedido ${game.currentOrder.id} Concluído! +R$ ${reward}`, '#22c55e');
+              generateNewOrder();
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 10. SISTEMA DE 4 CÂMERAS DINÂMICAS
+      // =========================================================================
+      const smoothCamPos = new THREE.Vector3(0, 5, 16);
+      const smoothLookAt = new THREE.Vector3(0, 1, 0);
+
+      function updateCamera(dt) {
+        const desiredPos = new THREE.Vector3();
+        const desiredLook = new THREE.Vector3();
+
+        if (game.cameraMode === 0) {
+          // 3ª Pessoa Dinâmica atrás da empilhadeira
+          desiredPos.set(0, 3.35, -5.2);
+          forklift.group.localToWorld(desiredPos);
+          desiredLook.set(0, 1.35 + forklift.forkHeight * 0.35, 3.2);
+          forklift.group.localToWorld(desiredLook);
+        } else if (game.cameraMode === 1) {
+          // Visão dos Garfos (Close-up lateral/frontal de precisão)
+          desiredPos.set(1.55, forklift.forkHeight + 0.85, 0.35);
+          forklift.group.localToWorld(desiredPos);
+          desiredLook.set(0, forklift.forkHeight + 0.3, 1.95);
+          forklift.group.localToWorld(desiredLook);
+        } else if (game.cameraMode === 2) {
+          // Visão da Cabine (1ª Pessoa do operador)
+          desiredPos.set(0, 1.88, -0.1);
+          forklift.group.localToWorld(desiredPos);
+          desiredLook.set(0, 1.45 + forklift.forkHeight * 0.25, 4.5);
+          forklift.group.localToWorld(desiredLook);
+        } else {
+          // Vista Aérea Tática
+          desiredPos.set(0, 13.5, -6.5);
+          forklift.group.localToWorld(desiredPos);
+          desiredLook.set(0, 0.5, 2.0);
+          forklift.group.localToWorld(desiredLook);
+        }
+
+        const lerpAlpha = Math.min(1, dt * 8.5);
+        smoothCamPos.lerp(desiredPos, lerpAlpha);
+        smoothLookAt.lerp(desiredLook, lerpAlpha);
+
+        camera.position.copy(smoothCamPos);
+        camera.lookAt(smoothLookAt);
+      }
+
+      // =========================================================================
+      // 11. LOOP PRINCIPAL DE ANIMAÇÃO E REDIMENSIONAMENTO
+      // =========================================================================
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        // Animação dos marcadores 3D flutuantes
+        const pulse = Math.sin(now * 0.006) * 0.22;
+        if (pickupMarker.visible) {
+          pMarkerObj.children[1].position.y = 1.65 + pulse;
+          pMarkerObj.children[1].rotation.y += dt * 2.5;
+        }
+        if (dropoffMarker.visible) {
+          dMarkerObj.children[1].position.y = 1.65 + pulse;
+          dMarkerObj.children[1].rotation.y += dt * 2.5;
+        }
+
+        updatePhysics(dt);
+        updateCamera(dt);
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        animate(performance.now());
+      };
+    })();
+  </script>
+</body>
+</html>
