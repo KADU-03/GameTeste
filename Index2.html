@@ -335,6 +335,135 @@
       border-color: #fbbf24;
     }
 
+    .t-btn.release {
+      background: rgba(14, 116, 144, 0.82);
+      border-color: #38bdf8;
+    }
+
+    /* Minimapa / Radar e Painel Multiplayer */
+    .radar-panel {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    #radar-canvas {
+      width: 124px;
+      height: 124px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid #475569;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .mp-chat-box {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 8px;
+      width: 220px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .mp-chat-box.visible {
+      display: flex;
+    }
+
+    .mp-messages {
+      max-height: 68px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: #e2e8f0;
+    }
+
+    .mp-quick-chat {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .chat-chip {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fbbf24;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chat-chip:hover {
+      background: #334155;
+    }
+
+    /* Lobby Multiplayer na Tela Inicial */
+    .mp-lobby-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #38bdf8;
+      border-radius: 14px;
+      padding: 14px 18px;
+      width: 100%;
+      max-width: 720px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mp-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .mp-input {
+      background: #0f172a;
+      border: 1.5px solid #475569;
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+      min-width: 150px;
+    }
+
+    .mp-input:focus {
+      border-color: #38bdf8;
+    }
+
+    .btn-online {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      color: #fff;
+      border: 2px solid #bae6fd;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 11px 24px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #0c4a6e;
+    }
+
+    .btn-online:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #0c4a6e;
+    }
+
+    .mp-status-tag {
+      font-size: 11px;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
     @media (hover: hover) and (pointer: fine) {
       #touch-ui {
         opacity: 0.42;
@@ -500,6 +629,7 @@
         </div>
 
         <div class="quick-btns">
+          <button type="button" class="hud-btn" id="btn-drop-action" style="border-color:#38bdf8;color:#7dd3fc;">📦 Soltar Carga (Enter)</button>
           <button type="button" class="hud-btn" id="btn-cam">🎥 Câmera: 3ª Pessoa</button>
           <button type="button" class="hud-btn" id="btn-horn">📯 Buzina (H)</button>
           <button type="button" class="hud-btn" id="btn-sound">🔊 Som: ON</button>
@@ -507,9 +637,27 @@
         </div>
 
         <div class="telemetry-pill">
-          <span>Garfos: <strong id="tel-fork">0.08m</strong></span>
+          <span>Garfos: <strong id="tel-fork">0.06m</strong></span>
           <span>Mastro: <strong id="tel-tilt">0°</strong></span>
           <span>Carga: <strong id="tel-load">Livre</strong></span>
+          <span id="tel-room-wrap" style="display:none;">Sala: <strong id="tel-room" style="color:#38bdf8;">-</strong> (<strong id="tel-players">1</strong>)</span>
+        </div>
+
+        <div class="radar-panel">
+          <div class="mp-chat-box" id="mp-chat-box">
+            <div style="font-weight:800;color:#38bdf8;display:flex;justify-content:space-between;">
+              <span>📡 Rádio Operadores</span>
+              <span id="mp-online-count">1 online</span>
+            </div>
+            <div class="mp-messages" id="mp-messages"></div>
+            <div class="mp-quick-chat">
+              <button type="button" class="chat-chip" data-msg="🚚 Doca livre!">Doca livre!</button>
+              <button type="button" class="chat-chip" data-msg="⚠️ Passando no corredor!">Passando!</button>
+              <button type="button" class="chat-chip" data-msg="📦 Palete armazenado!">Armazenado!</button>
+              <button type="button" class="chat-chip" data-msg="👍 Valeu operador!">Valeu!</button>
+            </div>
+          </div>
+          <canvas id="radar-canvas" width="124" height="124"></canvas>
         </div>
       </div>
     </div>
@@ -522,6 +670,7 @@
       </div>
 
       <div class="touch-cluster">
+        <button type="button" class="t-btn release" id="t-drop">📦<span>Soltar</span></button>
         <button type="button" class="t-btn fork" id="t-fork-up">▲<span>Subir</span></button>
         <button type="button" class="t-btn fork" id="t-fork-down">▼<span>Descer</span></button>
         <button type="button" class="t-btn brake" id="t-brake">R<span>Ré/Freio</span></button>
@@ -532,32 +681,89 @@
 
   <!-- Tela Inicial -->
   <div id="start-screen">
-    <div class="logo-tag">SIMULADOR LOGÍSTICO 3D</div>
+    <div class="logo-tag">SIMULADOR LOGÍSTICO 3D • SOLO & ONLINE</div>
     <h1 class="main-title">FORKLIFT <span>PRO 3D</span></h1>
-    <p class="subtitle">Opere uma empilhadeira real no centro de distribuição: encaixe os garfos nos paletes por pedido, eleve a carga nas prateleiras e carregue o caminhão na doca!</p>
+    <p class="subtitle">Opere uma empilhadeira real: pegue paletes nos porta-paletes ou na doca de recebimento, armazene nas prateleiras em altura e carregue o caminhão!</p>
 
     <div class="controls-grid">
       <div class="ctrl-row"><span class="kbd">W / S</span> ou <span class="kbd">↑ / ↓</span> Acelerar e Ré</div>
       <div class="ctrl-row"><span class="kbd">A / D</span> ou <span class="kbd">← / →</span> Esterçar Rodas</div>
       <div class="ctrl-row"><span class="kbd">Q / E</span> ou <span class="kbd">R / F</span> Subir / Descer Garfos</div>
-      <div class="ctrl-row"><span class="kbd">Z / X</span> Inclinar Mastro</div>
+      <div class="ctrl-row"><span class="kbd">Enter</span> ou <span class="kbd">G</span> Soltar Carga na Vaga</div>
       <div class="ctrl-row"><span class="kbd">C</span> Alternar 4 Câmeras</div>
       <div class="ctrl-row"><span class="kbd">H</span> Buzina • <span class="kbd">Espaço</span> Freio</div>
     </div>
 
-    <button type="button" class="btn-play" id="btn-start">JOGAR AGORA</button>
+    <!-- Lobby Online Multiplayer -->
+    <div class="mp-lobby-card">
+      <div class="mp-row">
+        <input type="text" id="player-name-input" class="mp-input" maxlength="16" placeholder="Seu Nome (ex: Operador 01)" />
+        <input type="text" id="room-code-input" class="mp-input" maxlength="10" placeholder="Código Sala (ex: GALPAO1)" style="text-transform:uppercase;" />
+      </div>
+      <div class="mp-row">
+        <button type="button" class="btn-online" id="btn-play-online">🌐 ENTRAR / CRIAR SALA ONLINE</button>
+        <button type="button" class="btn-play" id="btn-start" style="font-size:16px;padding:11px 28px;">🚜 JOGAR SOLO</button>
+      </div>
+      <div class="mp-status-tag" id="mp-lobby-status">Conecte-se em uma sala com amigos usando o mesmo código ou entre na sala pública!</div>
+    </div>
   </div>
 
   <!-- Three.js r128 CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      addDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
     (function () {
       // Verifica se Three.js carregou corretamente
       if (typeof THREE === 'undefined') {
         document.getElementById('start-screen').innerHTML =
           '<h2 style="color:#f87171">Erro ao carregar motor 3D (Three.js). Verifique sua conexão com a internet e recarregue a página.</h2>';
         return;
+      }
+
+      // =========================================================================
+      // 0. CONFIGURAÇÃO FIREBASE MULTIPLAYER (REGRAS ESTRITAS)
+      // =========================================================================
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'forklift-pro-3d';
+      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+      let fbApp = null;
+      let fbAuth = null;
+      let fbDb = null;
+      let fbUser = null;
+
+      async function initFirebase() {
+        if (!firebaseConfig) return false;
+        try {
+          if (!fbApp) {
+            fbApp = initializeApp(firebaseConfig);
+            fbAuth = getAuth(fbApp);
+            fbDb = getFirestore(fbApp);
+          }
+          if (!fbUser) {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              const cred = await signInWithCustomToken(fbAuth, __initial_auth_token);
+              fbUser = cred.user;
+            } else {
+              const cred = await signInAnonymously(fbAuth);
+              fbUser = cred.user;
+            }
+          }
+          return !!fbUser;
+        } catch (err) {
+          console.warn('Modo online indisponível:', err);
+          return false;
+        }
       }
 
       // =========================================================================
@@ -876,7 +1082,7 @@
         buildDockTruck();
 
         // Porta-Paletes (Racks Industriais)
-        // Corredor A (Esquerda X = -11), Corredor B (Centro-Direita X = 11)
+        // Corredor A (Esquerda X = -11.5), Corredor B (Direita X = 11.5)
         const shelfLevels = [0.0, 1.65, 3.3]; // Altura da base de cada andar
         const aisleConfigs = [
           { aisle: 'Corredor A', x: -11.5, facing: 1 },
@@ -911,8 +1117,8 @@
               });
             });
 
-            // Colisor na estrutura metálica traseira para não atravessar o rack
-            addStaticCollider(cfg.x - cfg.facing * 0.75, zCenter, 0.9, bayD);
+            // Colisor recuado atrás da estrutura (permite encaixar garfos até o fundo do nível térreo!)
+            addStaticCollider(cfg.x - cfg.facing * 1.45, zCenter, 0.5, bayD);
 
             // Longarinas horizontais (Nível 1 e Nível 2)
             [1.55, 3.2].forEach((beamY) => {
@@ -928,7 +1134,7 @@
             [-1.35, 1.35].forEach((dzSlot, slotSubIdx) => {
               shelfLevels.forEach((lvlY, lvlIdx) => {
                 const slotNum = modIdx * 2 + slotSubIdx + 1;
-                const levelName = lvlIdx === 0 ? 'Térreo' : `Nível ${lvlIdx}`;
+                const levelName = lvlIdx === 0 ? 'Térreo (Chão)' : `Nível ${lvlIdx}`;
                 rackSlots.push({
                   id: `${cfg.aisle}-M${slotNum}-L${lvlIdx}`,
                   label: `${cfg.aisle} • Pos. ${slotNum} (${levelName})`,
@@ -942,6 +1148,35 @@
                 });
               });
             });
+          });
+        });
+
+        // Área de Recebimento de Carga (Doca de Entrada - lado esquerdo frontal X = -11.5, Z = 17.5)
+        const recvMat = new THREE.MeshBasicMaterial({ map: createHazardStripeTexture() });
+        const recvZone = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6.2), recvMat);
+        recvZone.rotation.x = -Math.PI / 2;
+        recvZone.position.set(-11.5, 0.015, 17.5);
+        scene.add(recvZone);
+
+        const recvSign = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 1.0, 0.15),
+          new THREE.MeshBasicMaterial({ map: createAisleSignTexture('RECEBIMENTO') })
+        );
+        recvSign.position.set(-11.5, 4.2, 21.2);
+        scene.add(recvSign);
+
+        [-1.6, 1.6].forEach((dz, idx) => {
+          rackSlots.push({
+            id: `RECEBIMENTO-${idx + 1}`,
+            label: `Doca de Recebimento • Baia ${idx + 1}`,
+            x: -11.5,
+            y: 0.0,
+            z: 17.5 + dz,
+            approachX: -8.2,
+            approachZ: 17.5 + dz,
+            level: 0,
+            isReceiving: true,
+            occupiedBy: null
           });
         });
 
@@ -1085,123 +1320,16 @@
         // Banco do operador
         const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.52), darkMat);
         seatBase.position.set(0, 1.05, -0.2);
-        forklift.group.add(seatBase);
-        const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.55, 0.12), darkMat);
-        seatBack.position.set(0, 1.35, -0.44);
-        seatBack.rotation.x = -0.15;
-        forklift.group.add(seatBack);
-
-        // Coluna de direção e Volante
-        const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.68, 10), darkMat);
-        steerCol.position.set(0, 1.25, 0.55);
-        steerCol.rotation.x = -0.45;
-        forklift.group.add(steerCol);
-
-        forklift.steeringWheel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.028, 8, 20), darkMat);
-        forklift.steeringWheel.position.set(0, 1.54, 0.4);
-        forklift.steeringWheel.rotation.x = 1.1;
-        forklift.group.add(forklift.steeringWheel);
-
-        // Gaiola de proteção (Overhead Guard)
-        const pillarPositions = [
-          [-0.58, 0.72],
-          [0.58, 0.72],
-          [-0.58, -0.78],
-          [0.58, -0.78]
-        ];
-        pillarPositions.forEach(([px, pz]) => {
-          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.45, 8), darkMat);
-          pillar.position.set(px, 1.65, pz);
-          pillar.castShadow = true;
-          forklift.group.add(pillar);
-        });
-
-        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.08, 1.62), darkMat);
-        canopy.position.set(0, 2.38, -0.03);
-        canopy.castShadow = true;
-        forklift.group.add(canopy);
-
-        // Giroflex Laranja no Topo
-        const beaconGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.16, 12);
-        const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff6b00 });
-        forklift.beaconMesh = new THREE.Mesh(beaconGeo, beaconMat);
-        forklift.beaconMesh.position.set(0, 2.5, -0.6);
-        forklift.group.add(forklift.beaconMesh);
-
-        forklift.beaconLight = new THREE.PointLight(0xff6b00, 1.2, 8);
-        forklift.beaconLight.position.set(0, 2.65, -0.6);
-        forklift.group.add(forklift.beaconLight);
-
-        // Faróis dianteiros
-        [-0.48, 0.48].forEach((hx) => {
-          const lamp = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.07, 0.07, 0.08, 12),
-            new THREE.MeshBasicMaterial({ color: 0xfef08a })
-          );
-          lamp.rotation.x = Math.PI / 2;
-          lamp.position.set(hx, 1.75, 0.76);
-          forklift.group.add(lamp);
-        });
-
-        // Rodas Dianteiras (Maiores - Tração)
-        [-0.76, 0.76].forEach((wx) => {
-          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 18), tireMat);
-          wheel.rotation.z = Math.PI / 2;
-          wheel.position.set(wx, 0.36, 0.76);
-          wheel.castShadow = true;
-          forklift.group.add(wheel);
-          forklift.frontWheels.push(wheel);
-        });
-
-        // Rodas Traseiras (Menores - Esterçam!)
-        [-0.72, 0.72].forEach((wx) => {
-          const pivot = new THREE.Group();
-          pivot.position.set(wx, 0.28, -0.95);
-          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 16), tireMat);
-          wheel.rotation.z = Math.PI / 2;
-          wheel.castShadow = true;
-          pivot.add(wheel);
-          forklift.group.add(pivot);
-          forklift.rearWheels.push({ pivot, mesh: wheel });
-        });
-
-        // Mastro Telescópico Dianteiro (Eixo Z = +1.18)
-        forklift.mastPivot.position.set(0, 0.25, 1.18);
-        forklift.group.add(forklift.mastPivot);
-
-        [-0.36, 0.36].forEach((mx) => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.85, 0.14), darkMat);
-          rail.position.set(mx, 1.92, 0);
-          rail.castShadow = true;
-          forklift.mastPivot.add(rail);
-        });
-
-        // Travessas do mastro
-        [0.4, 2.0, 3.75].forEach((my) => {
-          const cross = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.12), darkMat);
-          cross.position.set(0, my, 0);
-          forklift.mastPivot.add(cross);
-        });
-
-        // Carro Porta-Garfos (Sobe e Desce)
-        forklift.carriage.position.set(0, forklift.forkHeight, 0.1);
-        forklift.mastPivot.add(forklift.carriage);
-
-        // Grade protetora de carga (Backrest)
-        const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.85, 0.06), darkMat);
-        backrest.position.set(0, 0.45, 0);
-        forklift.carriage.add(backrest);
-
-        // Dois Garfos Metálicos (Lâminas horizontais)
+        // Lâmina horizontal do garfo (1.28m de comprimento) - altura 0.025m para entrar livre sob paletes do chão
         [-0.27, 0.27].forEach((fx) => {
           // Haste vertical do garfo
           const shank = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.48, 0.05), steelMat);
           shank.position.set(fx, 0.24, 0.05);
           forklift.carriage.add(shank);
 
-          // Lâmina horizontal do garfo (1.25m de comprimento)
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 1.28), steelMat);
-          blade.position.set(fx, 0.022, 0.68);
+          // Lâmina horizontal do garfo (1.32m de comprimento)
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.036, 1.32), steelMat);
+          blade.position.set(fx, 0.018, 0.70);
           blade.castShadow = true;
           forklift.carriage.add(blade);
         });
@@ -1212,6 +1340,113 @@
       }
 
       buildForklift();
+
+      // =========================================================================
+      // 5B. EMPILHADEIRAS REMOTAS (MULTIPLAYER ONLINE)
+      // =========================================================================
+      const remotePlayers = new Map(); // uid -> { group, carriage, labelSprite, targetPos, targetHeading, targetForkY, palletMesh, cargoHex }
+
+      function createNameTagSprite(name, colorHex = '#38bdf8') {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        g.beginPath();
+        g.roundRect ? g.roundRect(12, 8, 232, 48, 12) : g.fillRect(12, 8, 232, 48);
+        g.fill();
+        g.strokeStyle = colorHex;
+        g.lineWidth = 4;
+        g.strokeRect(14, 10, 228, 44);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 24px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(name.slice(0, 15), 128, 33);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(2.4, 0.6, 1);
+        sprite.position.set(0, 3.15, 0);
+        return sprite;
+      }
+
+      function createRemoteForklift(name, bodyColorHex = 0x0284c7) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.4, metalness: 0.25 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.72, 2.25), bodyMat);
+        body.position.set(0, 0.62, 0);
+        body.castShadow = true;
+        group.add(body);
+
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.86, 0.58), bodyMat);
+        cw.position.set(0, 0.72, -1.18);
+        group.add(cw);
+
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.08, 1.62), darkMat);
+        canopy.position.set(0, 2.38, -0.03);
+        group.add(canopy);
+
+        [
+          [-0.58, 0.72],
+          [0.58, 0.72],
+          [-0.58, -0.78],
+          [0.58, -0.78]
+        ].forEach(([px, pz]) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.45, 8), darkMat);
+          p.position.set(px, 1.65, pz);
+          group.add(p);
+        });
+
+        [-0.76, 0.76].forEach((wx) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14), tireMat);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 0.36, 0.76);
+          group.add(w);
+        });
+        [-0.72, 0.72].forEach((wx) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 14), tireMat);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 0.28, -0.95);
+          group.add(w);
+        });
+
+        // Mastro e Garfos
+        [-0.36, 0.36].forEach((mx) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.85, 0.14), darkMat);
+          rail.position.set(mx, 2.15, 1.18);
+          group.add(rail);
+        });
+
+        const carriage = new THREE.Group();
+        carriage.position.set(0, 0.31, 1.28);
+        group.add(carriage);
+
+        [-0.27, 0.27].forEach((fx) => {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.036, 1.28), steelMat);
+          blade.position.set(fx, 0.018, 0.68);
+          carriage.add(blade);
+        });
+
+        const labelSprite = createNameTagSprite(name);
+        group.add(labelSprite);
+
+        scene.add(group);
+        return {
+          group,
+          carriage,
+          labelSprite,
+          targetPos: new THREE.Vector3(0, 0, 8),
+          targetHeading: Math.PI,
+          targetForkY: 0.06,
+          palletMesh: null,
+          cargoColor: null
+        };
+      }
 
       // =========================================================================
       // 6. PALETES DE MADEIRA E CARGAS POR PEDIDO
@@ -1293,12 +1528,12 @@
         return group;
       }
 
-      // Popula paletes iniciais nos slots dos racks (exceto a Doca e 2 slots vazios para entregas)
+      // Popula paletes iniciais nos slots dos racks (incluindo térreo, níveis altos e recebimento)
       function spawnInitialPallets() {
         const storageSlots = rackSlots.filter((s) => !s.isDock);
-        // Deixa alguns slots livres para pedidos de armazenagem em altura
         storageSlots.forEach((slot, idx) => {
-          if (idx % 3 === 1) return; // Deixa 1/3 dos slots vazios para subir carga!
+          // Deixa vagas livres tanto no térreo quanto nos níveis elevados para pedidos de armazenagem!
+          if (!slot.isReceiving && idx % 3 === 1) return;
           const cargoDef = CARGO_TYPES[idx % CARGO_TYPES.length];
           const mesh = createPalletMesh(cargoDef);
           mesh.position.set(slot.x, slot.y, slot.z);
@@ -1356,12 +1591,18 @@
       // Estado do Jogo e Pedido Atual
       const game = {
         started: false,
+        online: false,
+        roomCode: '',
+        playerName: 'Operador',
         money: 0,
         deliveries: 0,
         level: 1,
         cameraMode: 0, // 0: 3ª Pessoa, 1: Garfos (Precisão), 2: Cabine, 3: Aérea
         currentOrder: null,
-        orderNum: 1040
+        orderNum: 1040,
+        unsubPlayers: null,
+        unsubChat: null,
+        syncTimer: 0
       };
 
       const CAM_NAMES = ['3ª Pessoa', 'Garfos (Precisão)', 'Cabine', 'Vista Aérea'];
@@ -1379,33 +1620,40 @@
         game.orderNum++;
         const availablePallets = pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock);
         if (availablePallets.length === 0) {
-          // Recria paletes se todos tiverem sido enviados para a doca
           pallets.forEach((p) => scene.remove(p.mesh));
           pallets.length = 0;
           rackSlots.forEach((s) => (s.occupiedBy = null));
           spawnInitialPallets();
         }
 
-        const candidates = pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock);
-        const targetPallet = candidates[Math.floor(Math.random() * candidates.length)];
+        // Alterna entre:
+        // Modo A: Expedição (pegar palete do porta-palete -> entregar na Doca do Caminhão)
+        // Modo B: Armazenagem / Put-Away (pegar palete do Recebimento ou Térreo -> soltar no Porta-Palete!)
+        const emptyRackSlots = rackSlots.filter((s) => !s.isDock && !s.isReceiving && !s.occupiedBy);
+        const isPutAwayOrder = (game.deliveries % 2 === 1) && emptyRackSlots.length > 0;
 
-        // Alterna entre entregar na Doca (Caminhão) ou subir carga para um slot alto vazio!
-        const emptyHighSlots = rackSlots.filter((s) => !s.isDock && !s.occupiedBy && s.level >= 1);
-        const sendToDock = game.deliveries % 2 === 0 || emptyHighSlots.length === 0;
-
+        let targetPallet;
         let destSlot;
-        if (sendToDock) {
-          destSlot = rackSlots.find((s) => s.isDock);
+
+        if (isPutAwayOrder) {
+          const recvPallets = pallets.filter((p) => !p.isCarried && p.slot && (p.slot.isReceiving || p.slot.level === 0));
+          const pool = recvPallets.length > 0 ? recvPallets : pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock);
+          targetPallet = pool[Math.floor(Math.random() * pool.length)];
+          destSlot = emptyRackSlots[Math.floor(Math.random() * emptyRackSlots.length)];
         } else {
-          destSlot = emptyHighSlots[Math.floor(Math.random() * emptyHighSlots.length)];
+          const rackPallets = pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock && !p.slot.isReceiving);
+          const pool = rackPallets.length > 0 ? rackPallets : pallets.filter((p) => !p.isCarried && p.slot && !p.slot.isDock);
+          targetPallet = pool[Math.floor(Math.random() * pool.length)];
+          destSlot = rackSlots.find((s) => s.isDock);
         }
 
         game.currentOrder = {
           id: `PEDIDO #${game.orderNum}`,
+          type: isPutAwayOrder ? 'ARMAZENAGEM' : 'EXPEDIÇÃO',
           pallet: targetPallet,
           destSlot: destSlot,
           pickedUp: false,
-          timeLeft: 95
+          timeLeft: 105
         };
 
         updateOrderHUD();
@@ -1415,14 +1663,14 @@
         const ord = game.currentOrder;
         if (!ord) return;
 
-        document.getElementById('order-id').textContent = ord.id;
+        document.getElementById('order-id').textContent = `${ord.id} • ${ord.type}`;
         document.getElementById('cargo-color').style.background = ord.pallet.cargo.hex;
         document.getElementById('cargo-name').textContent = ord.pallet.cargo.name;
         document.getElementById('cargo-weight').textContent = `Peso: ${ord.pallet.cargo.weight} kg • ${ord.pallet.cargo.tag}`;
 
         const originLabel = ord.pallet.slot ? ord.pallet.slot.label : 'Pátio Central';
         document.getElementById('pickup-text').textContent = `Pegar palete: ${originLabel}`;
-        document.getElementById('dropoff-text').textContent = `Entregar em: ${ord.destSlot.label}`;
+        document.getElementById('dropoff-text').textContent = `Soltar em: ${ord.destSlot.label}`;
 
         const step1 = document.getElementById('step-pickup');
         const step2 = document.getElementById('step-dropoff');
@@ -1443,7 +1691,7 @@
       }
 
       // =========================================================================
-      // 8. CONTROLES (TECLADO + TOUCH)
+      // 8. CONTROLES (TECLADO + TOUCH + SOLTAR CARGA NO PORTA-PALETE)
       // =========================================================================
       const input = {
         forward: false,
@@ -1458,6 +1706,7 @@
       };
 
       window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         const k = e.code;
         if (k === 'KeyW' || k === 'ArrowUp') input.forward = true;
         if (k === 'KeyS' || k === 'ArrowDown') input.backward = true;
@@ -1467,6 +1716,10 @@
         if (k === 'KeyE' || k === 'KeyF') input.forkDown = true;
         if (k === 'KeyZ') input.tiltBack = true;
         if (k === 'KeyX') input.tiltFwd = true;
+        if (k === 'Enter' || k === 'KeyG') {
+          e.preventDefault();
+          tryReleaseLoad();
+        }
         if (k === 'Space') {
           e.preventDefault();
           input.handbrake = true;
@@ -1515,6 +1768,16 @@
       bindTouch('t-fork-up', 'forkUp');
       bindTouch('t-fork-down', 'forkDown');
 
+      document.getElementById('t-drop').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        tryReleaseLoad();
+      }, { passive: false });
+      document.getElementById('t-drop').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        tryReleaseLoad();
+      });
+      document.getElementById('btn-drop-action').addEventListener('click', () => tryReleaseLoad());
+
       function cycleCamera() {
         game.cameraMode = (game.cameraMode + 1) % 4;
         document.getElementById('btn-cam').textContent = `🎥 Câmera: ${CAM_NAMES[game.cameraMode]}`;
@@ -1537,11 +1800,182 @@
         audio.init();
         document.getElementById('start-screen').classList.add('hidden');
         game.started = true;
+        game.online = false;
         if (!game.currentOrder) generateNewOrder();
       });
 
+      document.getElementById('btn-play-online').addEventListener('click', async () => {
+        audio.init();
+        const statusEl = document.getElementById('mp-lobby-status');
+        const nameInput = document.getElementById('player-name-input').value.trim();
+        const codeInput = document.getElementById('room-code-input').value.trim().toUpperCase();
+
+        game.playerName = nameInput || `Operador-${Math.floor(100 + Math.random() * 899)}`;
+        game.roomCode = codeInput || 'GALPAO1';
+        statusEl.textContent = `Conectando à sala ${game.roomCode}...`;
+
+        const ok = await initFirebase();
+        if (!ok) {
+          statusEl.textContent = 'Servidor online indisponível neste ambiente. Iniciando em modo Solo!';
+          setTimeout(() => {
+            document.getElementById('start-screen').classList.add('hidden');
+            game.started = true;
+            if (!game.currentOrder) generateNewOrder();
+          }, 900);
+          return;
+        }
+
+        game.online = true;
+        game.started = true;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('tel-room-wrap').style.display = 'inline';
+        document.getElementById('tel-room').textContent = game.roomCode;
+        document.getElementById('mp-chat-box').classList.add('visible');
+
+        startMultiplayerSync();
+        if (!game.currentOrder) generateNewOrder();
+        showToast(`Conectado na sala online ${game.roomCode}!`, '#38bdf8');
+      });
+
       // =========================================================================
-      // 9. FÍSICA DA EMPILHADEIRA, ENGATE DE PALETE E ENTREGA DE PEDIDO
+      // 8B. SINCRONIZAÇÃO MULTIPLAYER FIRESTORE EM TEMPO REAL
+      // =========================================================================
+      function startMultiplayerSync() {
+        if (!fbDb || !fbUser) return;
+
+        const playersCol = collection(fbDb, 'artifacts', appId, 'public', 'data', `forklift_room_${game.roomCode}_players`);
+        const chatCol = collection(fbDb, 'artifacts', appId, 'public', 'data', `forklift_room_${game.roomCode}_chat`);
+
+        // Escuta jogadores na mesma sala
+        game.unsubPlayers = onSnapshot(
+          playersCol,
+          (snapshot) => {
+            const activeIds = new Set();
+            const now = Date.now();
+            let count = 1;
+
+            snapshot.forEach((docSnap) => {
+              const id = docSnap.id;
+              if (id === fbUser.uid) return;
+              const data = docSnap.data();
+              // Ignora jogadores inativos há mais de 25 segundos
+              if (data.updatedAt && now - data.updatedAt > 25000) return;
+
+              activeIds.add(id);
+              count++;
+
+              let remote = remotePlayers.get(id);
+              if (!remote) {
+                const colors = [0x0284c7, 0x16a34a, 0xdc2626, 0x9333ea, 0xea580c];
+                const col = colors[Math.abs(id.charCodeAt(0)) % colors.length];
+                remote = createRemoteForklift(data.name || 'Operador', col);
+                remotePlayers.set(id, remote);
+              }
+
+              remote.targetPos.set(data.x || 0, 0, data.z || 8);
+              remote.targetHeading = typeof data.heading === 'number' ? data.heading : Math.PI;
+              remote.targetForkY = typeof data.forkY === 'number' ? data.forkY : 0.06;
+
+              // Atualiza palete visual na empilhadeira remota
+              if (data.cargoColor && !remote.palletMesh) {
+                const mockCargo = { color: data.cargoColor, style: 'boxes' };
+                remote.palletMesh = createPalletMesh(mockCargo);
+                remote.palletMesh.position.set(0, -0.02, 0.74);
+                remote.carriage.add(remote.palletMesh);
+              } else if (!data.cargoColor && remote.palletMesh) {
+                remote.carriage.remove(remote.palletMesh);
+                remote.palletMesh = null;
+              }
+            });
+
+            // Remove jogadores que saíram
+            for (const [uid, rem] of remotePlayers.entries()) {
+              if (!activeIds.has(uid)) {
+                scene.remove(rem.group);
+                remotePlayers.delete(uid);
+              }
+            }
+
+            document.getElementById('tel-players').textContent = count;
+            document.getElementById('mp-online-count').textContent = `${count} online`;
+          },
+          (err) => console.warn('Erro sync jogadores:', err)
+        );
+
+        // Escuta chat rápido da sala
+        game.unsubChat = onSnapshot(
+          chatCol,
+          (snapshot) => {
+            const msgs = [];
+            snapshot.forEach((d) => msgs.push({ id: d.id, ...d.data() }));
+            msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+            const recent = msgs.slice(-6);
+            const box = document.getElementById('mp-messages');
+            box.innerHTML = recent
+              .map((m) => `<div><strong style="color:#fbbf24">${m.sender}:</strong> ${m.text}</div>`)
+              .join('');
+            box.scrollTop = box.scrollHeight;
+          },
+          (err) => console.warn('Erro sync chat:', err)
+        );
+
+        // Envio de mensagens rápidas
+        document.querySelectorAll('.chat-chip').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!fbDb || !fbUser) return;
+            const text = btn.getAttribute('data-msg');
+            try {
+              await addDoc(chatCol, {
+                sender: game.playerName,
+                text,
+                ts: Date.now()
+              });
+            } catch (e) {}
+          });
+        });
+
+        window.addEventListener('beforeunload', () => {
+          if (fbDb && fbUser) {
+            deleteDoc(doc(fbDb, 'artifacts', appId, 'public', 'data', `forklift_room_${game.roomCode}_players`, fbUser.uid)).catch(() => {});
+          }
+        });
+      }
+
+      function pushMultiplayerState(dt) {
+        if (!game.online || !fbDb || !fbUser) return;
+        game.syncTimer += dt;
+        if (game.syncTimer < 0.14) return; // ~7 atualizações/seg
+        game.syncTimer = 0;
+
+        const playerRef = doc(fbDb, 'artifacts', appId, 'public', 'data', `forklift_room_${game.roomCode}_players`, fbUser.uid);
+        setDoc(playerRef, {
+          name: game.playerName,
+          x: Number(forklift.pos.x.toFixed(2)),
+          z: Number(forklift.pos.z.toFixed(2)),
+          heading: Number(forklift.heading.toFixed(3)),
+          forkY: Number(forklift.forkHeight.toFixed(2)),
+          cargoColor: forklift.attachedPallet ? forklift.attachedPallet.cargo.color : null,
+          deliveries: game.deliveries,
+          updatedAt: Date.now()
+        }).catch(() => {});
+      }
+
+      function interpolateRemotePlayers(dt) {
+        const alpha = Math.min(1, dt * 10);
+        remotePlayers.forEach((rem) => {
+          rem.group.position.lerp(rem.targetPos, alpha);
+          // Interpolação angular suave
+          let diff = rem.targetHeading - rem.group.rotation.y;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          rem.group.rotation.y += diff * alpha;
+          rem.carriage.position.y += (rem.targetForkY + 0.25 - rem.carriage.position.y) * alpha;
+          rem.labelSprite.lookAt(camera.position);
+        });
+      }
+
+      // =========================================================================
+      // 9. FÍSICA DA EMPILHADEIRA, ENGATE DE PALETE E SOLTAR NO PORTA-PALETE
       // =========================================================================
       function checkCollision(nx, nz) {
         // Limites internos do galpão (com abertura da doca entre X = -3.2 e +3.2 até Z = 27.2)
@@ -1549,7 +1983,7 @@
         if (nz > 25.5 && (nx < -3.0 || nx > 3.0)) return true;
         if (nz > 27.3) return true;
 
-        const r = 1.05;
+        const r = 0.92;
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
           if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
@@ -1557,6 +1991,89 @@
           }
         }
         return false;
+      }
+
+      // Solta o palete carregado em qualquer vaga livre do porta-palete, doca ou no piso
+      function tryReleaseLoad() {
+        if (!forklift.attachedPallet) {
+          showToast('Nenhum palete nos garfos para soltar!', '#f87171');
+          return;
+        }
+
+        const p = forklift.attachedPallet;
+        let targetSlot = null;
+        let bestDist = 1.45;
+
+        // Procura vaga de porta-palete ou doca compatível com a posição e altura atual do palete
+        for (let i = 0; i < rackSlots.length; i++) {
+          const s = rackSlots[i];
+          if (s.occupiedBy && !s.isDock) continue;
+          const horiz = Math.hypot(p.pos.x - s.x, p.pos.z - s.z);
+          const vert = Math.abs(p.pos.y - s.y);
+          if (horiz < bestDist && vert < 0.55) {
+            bestDist = horiz;
+            targetSlot = s;
+          }
+        }
+
+        if (targetSlot) {
+          // Encaixa perfeitamente na viga do porta-palete ou doca!
+          p.isCarried = false;
+          p.pos.set(targetSlot.x, targetSlot.y, targetSlot.z);
+          p.mesh.position.copy(p.pos);
+          p.mesh.rotation.set(0, 0, 0);
+
+          if (!targetSlot.isDock) {
+            targetSlot.occupiedBy = p;
+            p.slot = targetSlot;
+          } else {
+            setTimeout(() => {
+              scene.remove(p.mesh);
+              const idx = pallets.indexOf(p);
+              if (idx !== -1) pallets.splice(idx, 1);
+            }, 1200);
+          }
+
+          forklift.attachedPallet = null;
+          forklift.forkHeight = Math.max(0.06, targetSlot.y + 0.04);
+          document.getElementById('tel-load').textContent = 'Livre';
+
+          // Verifica se era o destino do pedido atual
+          if (game.currentOrder && game.currentOrder.pallet === p && game.currentOrder.destSlot.id === targetSlot.id) {
+            const timeBonus = Math.round(game.currentOrder.timeLeft * 2);
+            const reward = 250 + timeBonus;
+            game.money += reward;
+            game.deliveries++;
+            game.level = 1 + Math.floor(game.deliveries / 3);
+
+            document.getElementById('stat-money').textContent = `R$ ${game.money}`;
+            document.getElementById('stat-deliveries').textContent = game.deliveries;
+            document.getElementById('stat-level').textContent = game.level;
+
+            audio.playSuccess();
+            showToast(`Pedido ${game.currentOrder.id} Concluído! +R$ ${reward}`, '#22c55e');
+            generateNewOrder();
+          } else {
+            audio.playPickup();
+            showToast(`Palete armazenado em: ${targetSlot.label}`, '#38bdf8');
+          }
+        } else {
+          // Solta no chão do galpão se estiver próximo ao piso (y < 0.35m)
+          if (p.pos.y <= 0.35) {
+            p.isCarried = false;
+            p.pos.y = 0;
+            p.mesh.position.copy(p.pos);
+            p.mesh.rotation.set(0, forklift.heading, 0);
+            p.slot = null;
+            forklift.attachedPallet = null;
+            forklift.forkHeight = 0.06;
+            document.getElementById('tel-load').textContent = 'Livre';
+            audio.playPickup();
+            showToast('Palete depositado no piso.', '#fbbf24');
+          } else {
+            showToast('Aproxime-se da viga do porta-palete ou desça o garfo para soltar!', '#f87171');
+          }
+        }
       }
 
       function updatePhysics(dt) {
@@ -1576,8 +2093,8 @@
             `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         }
 
-        // Aceleração e Frenagem (peso da carga reduz ligeiramente aceleração)
-        const loadFactor = forklift.attachedPallet ? 0.84 : 1.0;
+        // Aceleração e Frenagem
+        const loadFactor = forklift.attachedPallet ? 0.86 : 1.0;
         const maxFwd = 7.8 * loadFactor;
         const maxRev = -4.6 * loadFactor;
 
@@ -1598,7 +2115,6 @@
         const targetSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
         forklift.steerAngle += (targetSteer * 0.52 - forklift.steerAngle) * Math.min(1, dt * 9);
 
-        // Rotação do volante e das rodas traseiras
         forklift.steeringWheel.rotation.z = -forklift.steerAngle * 4.5;
         forklift.rearWheels.forEach((rw) => {
           rw.pivot.rotation.y = -forklift.steerAngle;
@@ -1634,16 +2150,15 @@
           }
         }
 
-        // Elevação Hidráulica dos Garfos (0.06m até 3.55m)
+        // Elevação Hidráulica dos Garfos (0.04m até 3.65m - chega facilmente nos paletes do chão!)
         const isLifting = input.forkUp || input.forkDown;
         if (input.forkUp) {
-          forklift.forkHeight = Math.min(3.55, forklift.forkHeight + 1.25 * dt);
+          forklift.forkHeight = Math.min(3.65, forklift.forkHeight + 1.35 * dt);
         }
         if (input.forkDown) {
-          forklift.forkHeight = Math.max(0.06, forklift.forkHeight - 1.35 * dt);
+          forklift.forkHeight = Math.max(0.04, forklift.forkHeight - 1.45 * dt);
         }
 
-        // Inclinação do Mastro (Tilt)
         if (input.tiltBack) {
           forklift.mastTilt = Math.max(-0.11, forklift.mastTilt - 0.35 * dt);
         }
@@ -1656,33 +2171,33 @@
         forklift.mastPivot.rotation.x = forklift.mastTilt;
         forklift.carriage.position.y = forklift.forkHeight;
 
-        // Atualiza telemetria HUD
         document.getElementById('tel-fork').textContent = `${forklift.forkHeight.toFixed(2)}m`;
         document.getElementById('tel-tilt').textContent = `${Math.round((-forklift.mastTilt * 180) / Math.PI)}°`;
 
-        // Calcula ponta dos garfos no espaço mundial
-        const forkTipWorld = new THREE.Vector3(0, 0.05, 0.72);
+        // Calcula centro da lâmina dos garfos no espaço mundial
+        const forkTipWorld = new THREE.Vector3(0, 0.02, 0.72);
         forklift.carriage.localToWorld(forkTipWorld);
 
-        // Lógica de Pegar e Soltar Paletes
         handlePalletInteraction(forkTipWorld);
-
-        // Atualiza áudio
+        pushMultiplayerState(dt);
+        interpolateRemotePlayers(dt);
         audio.update(forklift.speed, isLifting, forklift.speed < -0.25, dt);
       }
 
       function handlePalletInteraction(forkTipWorld) {
         if (!forklift.attachedPallet) {
-          // Procura um palete alinhado com os garfos baixos
+          // Procura qualquer palete (no chão y=0 ou nas prateleiras y=1.65 / y=3.3) alinhado com os garfos
           for (let i = 0; i < pallets.length; i++) {
             const p = pallets[i];
+            if (p.isCarried) continue;
+
             const horizDist = Math.hypot(forkTipWorld.x - p.pos.x, forkTipWorld.z - p.pos.z);
             const vertDiff = forkTipWorld.y - p.pos.y;
 
-            // Garfos encaixados na altura do palete (entre 0.03m e 0.25m acima da base do palete)
-            if (horizDist < 0.85 && vertDiff >= 0.02 && vertDiff <= 0.26) {
-              // Quando o operador sobe os garfos acima da base do palete, o palete engata!
-              if (vertDiff > 0.13) {
+            // Tolerância ampla para encaixar paletes no chão (y=0) e nas prateleiras
+            if (horizDist < 1.15 && vertDiff >= -0.05 && vertDiff <= 0.32) {
+              // Engata automaticamente ao elevar o garfo (ou se já estiver na faixa de encaixe com garfo subindo)
+              if (vertDiff > 0.08 && (input.forkUp || Math.abs(forklift.speed) < 1.2)) {
                 forklift.attachedPallet = p;
                 p.isCarried = true;
                 if (p.slot) {
@@ -1711,58 +2226,80 @@
           p.mesh.rotation.y = forklift.heading;
           p.mesh.rotation.x = forklift.mastTilt;
 
-          // Verifica se o operador posicionou sobre o destino e baixou os garfos
-          if (game.currentOrder && game.currentOrder.pallet === p) {
+          // Também permite soltar automaticamente ao baixar o garfo sobre o destino do pedido
+          if (game.currentOrder && game.currentOrder.pallet === p && input.forkDown) {
             const dest = game.currentOrder.destSlot;
             const horizDist = Math.hypot(p.pos.x - dest.x, p.pos.z - dest.z);
             const heightAboveDest = p.pos.y - dest.y;
 
-            // Se estiver alinhado com a prateleira/doca e baixar os garfos até apoiar o palete
-            if (horizDist < 1.15 && heightAboveDest <= 0.08 && heightAboveDest >= -0.15 && input.forkDown) {
-              // Deposita o palete no destino!
-              p.isCarried = false;
-              p.pos.set(dest.x, dest.y, dest.z);
-              p.mesh.position.copy(p.pos);
-              p.mesh.rotation.set(0, 0, 0);
-              if (!dest.isDock) {
-                dest.occupiedBy = p;
-                p.slot = dest;
-              } else {
-                // Na doca do caminhão, o palete é despachado e removido após 1.2s
-                setTimeout(() => {
-                  scene.remove(p.mesh);
-                  const idx = pallets.indexOf(p);
-                  if (idx !== -1) pallets.splice(idx, 1);
-                }, 1200);
-              }
-
-              forklift.attachedPallet = null;
-              document.getElementById('tel-load').textContent = 'Livre';
-
-              // Conclui o pedido e premia o jogador
-              const timeBonus = Math.round(game.currentOrder.timeLeft * 2);
-              const reward = 220 + timeBonus;
-              game.money += reward;
-              game.deliveries++;
-              game.level = 1 + Math.floor(game.deliveries / 3);
-
-              document.getElementById('stat-money').textContent = `R$ ${game.money}`;
-              document.getElementById('stat-deliveries').textContent = game.deliveries;
-              document.getElementById('stat-level').textContent = game.level;
-
-              audio.playSuccess();
-              showToast(`Pedido ${game.currentOrder.id} Concluído! +R$ ${reward}`, '#22c55e');
-              generateNewOrder();
+            if (horizDist < 1.25 && heightAboveDest <= 0.14 && heightAboveDest >= -0.15) {
+              tryReleaseLoad();
             }
           }
         }
       }
 
       // =========================================================================
-      // 10. SISTEMA DE 4 CÂMERAS DINÂMICAS
+      // 10. SISTEMA DE 4 CÂMERAS DINÂMICAS E MINIMAPA / RADAR
       // =========================================================================
       const smoothCamPos = new THREE.Vector3(0, 5, 16);
       const smoothLookAt = new THREE.Vector3(0, 1, 0);
+      const radarCanvas = document.getElementById('radar-canvas');
+      const radarCtx = radarCanvas.getContext('2d');
+
+      function drawRadar() {
+        const rw = radarCanvas.width;
+        const rh = radarCanvas.height;
+        radarCtx.clearRect(0, 0, rw, rh);
+
+        // Fundo do galpão no radar
+        radarCtx.fillStyle = '#0f172a';
+        radarCtx.fillRect(0, 0, rw, rh);
+
+        const toRadarX = (wx) => ((wx + 28) / 56) * rw;
+        const toRadarY = (wz) => ((wz + 28) / 62) * rh;
+
+        // Porta-paletes
+        radarCtx.fillStyle = '#334155';
+        radarCtx.fillRect(toRadarX(-12.7), toRadarY(-14), 6, 48);
+        radarCtx.fillRect(toRadarX(10.3), toRadarY(-14), 6, 48);
+
+        // Doca
+        radarCtx.fillStyle = '#475569';
+        radarCtx.fillRect(toRadarX(-1.7), toRadarY(27), 8, 16);
+
+        // Marcador de Pedido (Origem ou Destino)
+        if (game.currentOrder) {
+          const target = !game.currentOrder.pickedUp ? game.currentOrder.pallet.pos : game.currentOrder.destSlot;
+          radarCtx.fillStyle = !game.currentOrder.pickedUp ? '#f59e0b' : '#22c55e';
+          radarCtx.beginPath();
+          radarCtx.arc(toRadarX(target.x), toRadarY(target.z), 4.5, 0, Math.PI * 2);
+          radarCtx.fill();
+        }
+
+        // Jogadores Online Remotos
+        remotePlayers.forEach((rem) => {
+          radarCtx.fillStyle = '#38bdf8';
+          radarCtx.beginPath();
+          radarCtx.arc(toRadarX(rem.group.position.x), toRadarY(rem.group.position.z), 3.8, 0, Math.PI * 2);
+          radarCtx.fill();
+        });
+
+        // Empilhadeira Local
+        const px = toRadarX(forklift.pos.x);
+        const py = toRadarY(forklift.pos.z);
+        radarCtx.save();
+        radarCtx.translate(px, py);
+        radarCtx.rotate(-forklift.heading);
+        radarCtx.fillStyle = '#fde047';
+        radarCtx.beginPath();
+        radarCtx.moveTo(0, 5);
+        radarCtx.lineTo(-4, -4);
+        radarCtx.lineTo(4, -4);
+        radarCtx.closePath();
+        radarCtx.fill();
+        radarCtx.restore();
+      }
 
       function updateCamera(dt) {
         const desiredPos = new THREE.Vector3();
@@ -1831,6 +2368,7 @@
 
         updatePhysics(dt);
         updateCamera(dt);
+        drawRadar();
         renderer.render(scene, camera);
       }
 
